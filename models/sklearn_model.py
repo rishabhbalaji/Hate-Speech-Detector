@@ -6,7 +6,10 @@ from sklearn.linear_model import LogisticRegression
 import joblib 
 
 # Importing model file
-from base_model import BaseModel
+from .base_model import BaseModel
+
+# Importing pre-processing method
+from utils.nlp import preprocess_for_basic_nlp
 
 # Importing numpy
 import numpy as np
@@ -63,13 +66,16 @@ class SklearnModel(BaseModel):
         Return:
         - (np.array) : Matrix of output
         '''
+        # Processing our text
+        text_processed = preprocess_for_basic_nlp(text = text)
+        
         # Scikit-learn models often take numerical features, so we need a vectorizer
         # For prediction, we need to transform the single text input
         # Note: The vectorizer needs to be fitted on training data *before*
         #       being used for prediction. This example assumes a pre-fitted one.
         return self.vectorizer.transform([text])
 
-    def predict(self, preprocessed_input : np.array) -> float:
+    def predict(self, text : str) -> float:
         '''
         Makes a prediction of the probabiltiy of 
         this speech being hate speech or not
@@ -80,9 +86,31 @@ class SklearnModel(BaseModel):
          Return:
          - (float) : Probability of hate speech
         '''
+        # Retrieving a processed version of the text
+        processed_input = self.preprocess(text = text)
+
         # Assuming binary classification, predict_proba returns probabilities for each class
         # We want the probability of the "hate" class (assuming 1 is hate)
-        return self.model.predict_proba(preprocessed_input)[0, 1]
+        return self.model.predict_proba(processed_input)[0, 1]
+    
+    def predict_text(self, text : str) -> str:
+        '''
+        Makes a prediction of the text, 
+        rather than just a probability.
+        This can be used to show the text
+        
+        Input args:
+        - text (str) : Passage of text to process
+
+        Return:
+        - (str) : Text to show in inbox
+        '''
+        # Retrieving the prediction probability
+        p = self.predict(text = text)
+
+        # Determining what the text should be
+        text_output = 'This is hate speech' if p >= 0.5 else 'This is not hate speech'
+        return text_output
 
     def load(self, model_path: str) -> None:
         '''

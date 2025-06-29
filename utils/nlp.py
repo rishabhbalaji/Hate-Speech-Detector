@@ -14,6 +14,19 @@ import langdetect
 # Importing language classification system
 import iso639
 
+# Importing nltk (and os to locate the data)
+import nltk
+import os
+
+# Define the relative path to your nltk_data folder from this script's location
+# If 'main.py' is in 'root/', and 'nltk_data' is also in 'root/', then:
+project_root = os.path.dirname(os.path.abspath(__file__))
+nltk_data_dir = os.path.join(project_root, 'nltk_data')
+
+# Add this directory to NLTK's search path
+if nltk_data_dir not in nltk.data.path:
+  nltk.data.path.append(nltk_data_dir)
+
 def preprocess_for_hate_speech(text : str) -> str:
   '''
   Lightweight preprocessing pipeline optimized for hate speech detection.
@@ -103,3 +116,59 @@ def detect_language(text : str) -> str:
     except:
        lang = 'English'
     return lang
+
+def preprocess_for_basic_nlp(text : str) -> str:
+   '''
+   This is an enhanced pre-processing routine
+   that is designed specifically for the 
+   traditional ML approaches for hate speech
+   detection
+
+   Why:
+   - Traditional approaches (like TF-IDF) are more
+     suspectible to the noise from stop-words and
+     casing (in a way that transformers are not so)
+    - Therefore, it is necessary to perform additional
+      processing to combat this
+
+    Input args:
+    - text (str) : Text to process
+
+    Return:
+    - (str) Processed string with additional processing
+   '''
+   # Performing existing processing (which is done on all text)
+   text = preprocess_for_hate_speech(text = text)
+
+   # Putting the text in lower case
+   text = text.lower()
+
+   # Tokenizing the words 
+   words = nltk.tokenize.word_tokenize(text)
+
+   # Establishing the English stop words
+   stop_english = set(nltk.corpus.stopwords.words('english'))
+
+   # Filtering out the stop-words
+   words = [word for word in words if word not in stop_english]
+
+   # Creating a port lemmetizer
+   stemmer = nltk.stem.PorterStemmer()
+
+   # Stemming words
+   words = [stemmer.stem(word) for word in words]
+
+   # Creating the sentence
+   sentence = ' '.join(words)
+   return sentence
+
+if __name__ == '__main__':
+   
+  sent = 'They should all be sent back to where they came from, this country is for us.'
+  print(preprocess_for_basic_nlp(text = sent))
+
+
+
+
+
+
