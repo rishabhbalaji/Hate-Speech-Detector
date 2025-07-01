@@ -9,4 +9,4 @@ model = SklearnModel(name = 'Logistic Regression')
 model.load(model_path = path_model)
 
 # Making a prediction
-print(model.predict_text('You are a cunt.'))
+print(model.predict_text('Kick all those fuckers out.'))
