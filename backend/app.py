@@ -5,8 +5,8 @@ from models.sklearn_model import SklearnModel
 from utils.database  import Database
 
 # Importing IAM functionality
-from app.iam import IAM
-from app.user import User
+from utils.iam import IAM
+from utils.user import User
 #comment
 # Importing FastAPI functionality
 from fastapi import FastAPI, Depends, HTTPException, status
@@ -159,7 +159,7 @@ async def get_protected_data(current_user: str = Depends(iam.get_user)):
 
 
 origins = [
-    "http://localhost:3000",  # Your React app's development URL
+    "http://localhost:5173",  # Your React app's development # changed 3000 to 5173
     # Add other origins where your React app might be hosted in production
     "http://your-production-react-app.com",
 ]
