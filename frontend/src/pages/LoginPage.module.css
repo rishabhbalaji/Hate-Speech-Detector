@@ -1,12 +1,12 @@
 /* Color Variables based on your theme */
 :root {
     /* Main Page Colors (Light Theme Default) */
-    --page-bg: #E8E8E8; /* The very light grey for the overall page background */
-    --page-text: #030303; /* The very dark grey for text directly on the page background */
+    --page-bg: #E8E8E8;
+    --page-text: #030303;
 
     /* Login Box Colors (Dark Card on Light Page) */
-    --box-bg: #030303; /* The very dark grey for the login box background */
-    --box-text: #E8E8E8; /* The very light grey for text inside the login box */
+    --box-bg: #030303;
+    --box-text: #E8E8E8;
 
     /* Accent Colors */
     --accent-orange: #FC8337;
@@ -14,8 +14,10 @@
     --accent-lime: #c2e812;
 
     /* Derived/Subtle Colors (using palette colors for consistency) */
-    --border-subtle: rgba(232, 232, 232, 0.2); /* E8E8E8 with transparency for borders on dark elements */
-    --shadow-color: rgba(0, 0, 0, 0.4); /* Dark shadow for depth, using 030303 base with transparency */
+    --border-subtle: rgba(232, 232, 232, 0.2);
+    --shadow-color: rgba(0, 0, 0, 0.4);
+    --input-border-focus: var(--accent-cyan); /* New variable for input focus */
+    --error-color: #FF6347; /* A subtle red for error messages */
 }
 
 /* Base styles for the page container */
@@ -24,20 +26,15 @@
     justify-content: center;
     align-items: center;
     min-height: 100vh;
-    min-height: 100dvh; /* Dynamic viewport height for better mobile fit */
-    /* background-color: var(--page-bg); <--- REMOVED: Now handled by global canvas or default app background */
-    color: var(--page-text); /* Default text color for elements outside the box */
-    font-family: "Tilt Neon", sans-serif; /* Apply Tilt Neon to base text */
+    min-height: 100dvh;
+    color: var(--page-text);
+    font-family: "Tilt Neon", sans-serif;
     transition: background-color 0.3s ease, color 0.3s ease;
-    
-    /* Removed position: relative; and z-index: 0; as canvas is now global */
 }
-
-/* Removed NEW: Styles for the Canvas element (.loginCanvas) */
 
 /* Style for the main login box/card */
 .loginBox {
-    background-color: var(--box-bg); /* This box still has its own background */
+    background-color: var(--box-bg);
     color: var(--box-text);
     padding: 40px 30px;
     border-radius: 12px;
@@ -73,30 +70,121 @@
 }
 
 .roleButton {
-    background-color: var(--accent-cyan); /* Initial button background if not using shared default */
-    color: var(--box-text); /* Initial button text color if not using shared default */
+    background-color: var(--accent-cyan);
+    color: var(--box-text);
     padding: 18px 30px;
     border: none;
     border-radius: 8px;
     font-size: 1.1em;
     font-weight: 600;
-    /* Removed transition as it's in shared button styles now */
     flex: 1;
     max-width: 200px;
     min-width: 120px;
     font-family: "Tilt Neon", sans-serif;
+    /* Removed individual hover/active here as they are now in AnimatedButton.module.css */
 }
 
-.roleButton:hover {
-    background-color: var(--accent-orange); /* Keep this specific hover background if desired */
-    /* Removed transform as it's in shared button styles now */
+/* Styles for the NEW Username/Password Form */
+.loginForm {
+    display: flex;
+    flex-direction: column;
+    gap: 15px; /* Space between input groups */
+    margin-top: 10px; /* Space above the form */
+    text-align: left; /* Align labels/inputs to the left */
+    width: 100%; /* Ensure form takes full width */
 }
 
-.roleButton:active {
-    /* Removed transform as it's in shared button styles now */
+.formInstruction {
+    font-size: 1.1em;
+    color: var(--box-text);
+    margin-bottom: 15px;
+    text-align: center;
 }
 
-/* Responsive adjustments for screens up to 600px wide */
+.inputGroup {
+    display: flex;
+    flex-direction: column;
+}
+
+.inputGroup label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 0.95em;
+    color: var(--box-text);
+    font-weight: 500;
+}
+
+.inputField {
+    width: 100%;
+    padding: 12px 15px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    background-color: rgba(232, 232, 232, 0.05); /* Slightly lighter background inside dark box */
+    color: var(--box-text);
+    font-size: 1em;
+    font-family: "Tilt Neon", sans-serif;
+    outline: none;
+    box-sizing: border-box; /* Include padding in width */
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.inputField:focus {
+    border-color: var(--input-border-focus);
+    box-shadow: 0 0 0 3px rgba(31, 191, 207, 0.2);
+}
+
+.inputField:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+    background-color: rgba(232, 232, 232, 0.02);
+}
+
+.submitButton {
+    /* Apply shared animatedButtonStyles.animatedButton in JSX */
+    padding: 15px 30px;
+    font-size: 1.2em;
+    width: auto;
+    margin-top: 15px;
+    align-self: center; /* Center the button in the column */
+}
+
+.submitButton:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+}
+
+.backButton {
+    background: none;
+    border: none;
+    color: var(--accent-cyan);
+    font-size: 0.9em;
+    margin-top: 15px;
+    cursor: pointer;
+    text-decoration: underline;
+    transition: color 0.2s ease;
+    align-self: center; /* Center the button */
+}
+
+.backButton:hover {
+    color: var(--accent-orange);
+}
+
+.backButton:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+
+.errorMessage {
+    color: var(--error-color); /* Red for error messages */
+    font-size: 0.9em;
+    margin-bottom: 10px;
+    text-align: center;
+    font-weight: 500;
+}
+
+/* Responsive adjustments */
 @media (max-width: 600px) {
     .loginBox {
         padding: 30px 20px;
@@ -115,5 +203,13 @@
         width: 100%;
         max-width: none;
         min-width: unset;
+    }
+
+    .loginForm {
+        padding: 0 10px; /* Add some internal padding for mobile form */
+    }
+
+    .submitButton, .backButton {
+        width: 100%;
     }
 }
