@@ -99,3 +99,22 @@ class User:
         - (str) : First name and last name
         '''
         return f'{self.__first_name__} {self.__last_name__}'
+    
+    def to_dict(self) -> dict:
+        '''
+        Creates a dictionary representation of the user
+        This is crucial to interacting with the object
+
+        Input args:
+        - None
+
+        Return:
+        - dict
+        '''
+        # Returning a dictionary representation
+        return {
+            'username'   : self.get_username(),
+            'first_name' : self.__first_name__,
+            'last_name'  : self.__last_name__,
+            'admin'      : self.__admin__
+        }
