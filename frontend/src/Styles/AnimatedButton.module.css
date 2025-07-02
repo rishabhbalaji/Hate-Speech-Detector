@@ -1,0 +1,75 @@
+/* This file contains shared styles for buttons with hover animations */
+
+/* Re-import color variables or ensure they are globally accessible */
+/* For now, we'll put a placeholder. Ideally, these would be in a global theme file or directly in :root of index.css */
+:root {
+    --page-text: #030303; /* Very dark grey */
+    --box-text: #E8E8E8; /* Very light grey */
+    --accent-cyan: #1FBFCF;
+    --accent-lime: #c2e812;
+    --shadow-color: rgba(0, 0, 0, 0.4);
+}
+
+.animatedButton {
+    /* Core button layout and initial styling */
+    position: relative;
+    overflow: hidden; /* Hides the pseudo-element until it expands */
+    z-index: 1; /* Ensures button content stays above the fill layer */
+    cursor: pointer;
+    border: none;
+    border-radius: 12px; /* A default border-radius, can be overridden */
+    font-weight: 600;
+    box-sizing: border-box;
+
+    /* Initial colors - these can be overridden by specific component styles */
+    background-color: var(--accent-cyan);
+    color: var(--box-text);
+
+    /* Main transition properties for the button itself */
+    transition: transform 0.3s ease, box-shadow 0.3s ease, color 0.3s ease; 
+}
+
+/* The pseudo-element for the CIRCLE fill effect */
+.animatedButton::before {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: linear-gradient(90deg, rgba(3, 3, 3, 1) 0%, rgba(252, 131, 55, 1) 20%, rgba(31, 191, 207, 1) 50%, rgba(194, 232, 18, 1) 80%, rgba(3, 3, 3, 1) 100%);
+    z-index: -1;
+    
+    transform: translate(-50%, 50%) scale(0); /* Starts hidden, center at bottom-left corner of button */
+    transition: transform 0.5s ease-out; /* Smooth animation for the scale */
+}
+
+/* Hover state for the button */
+.animatedButton:hover {
+    transform: translateY(-8px) scale(1.03); /* Lifts and scales up the button itself */
+    box-shadow: 0 12px 25px var(--shadow-color); /* Larger shadow */
+    color: var(--page-text); /* Change main button text color on hover */
+}
+
+/* Hover state for the pseudo-element - makes it fill */
+.animatedButton:hover::before {
+    transform: translate(-50%, 50%) scale(60); /* Expands to fill the entire button */
+}
+
+/* Hover state for any span elements inside the button (like descriptive text) */
+.animatedButton:hover span {
+    color: var(--page-text); /* Ensure the smaller text also turns black on hover */
+    opacity: 1; /* Make it fully opaque on hover */
+}
+
+/* Initial transition for span elements */
+.animatedButton span {
+    transition: color 0.3s ease, opacity 0.3s ease; /* Smooth transition for text color and opacity */
+}
+
+/* Active state for button press */
+.animatedButton:active {
+    transform: translateY(0);
+    box-shadow: 0 4px 10px var(--shadow-color);
+}
