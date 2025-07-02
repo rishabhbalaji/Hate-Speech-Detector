@@ -1,7 +1,7 @@
 
 import os
 from dotenv import load_dotenv
-from app.iam import IAM
+from utils.iam import IAM
 from utils.database import Database
 
 # Ensrung we're at the root of the project
