@@ -2,7 +2,7 @@
 from utils.database import Database
 
 # Importing user class
-from app.user import User
+from utils.user import User
 
 # Regular expressions 
 # - Used to check if passwords meet various conditions
