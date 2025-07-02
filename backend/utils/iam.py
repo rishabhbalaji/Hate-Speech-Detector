@@ -131,7 +131,7 @@ class IAM:
             user = user_data[0]
 
             # Creating a user
-            user_profile = User(username = user['username'], first_name = user['firstname'],
+            user_profile = User(username = user['username'], first_name = user['first_name'],
                                 last_name = user['last_name'], admin = user['admin'])
             
             # Returning the user profile
