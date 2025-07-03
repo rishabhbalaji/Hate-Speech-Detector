@@ -1,0 +1,41 @@
+# --- Frontend (React/Vite) Specific Ignores ---
+/Frontend/node_modules/
+/Frontend/dist/          # Vite build output
+/Frontend/build/         # Common React build output
+/Frontend/.env.local     # Local environment variables for frontend
+/Frontend/.env.*.local   # Other local environment variables
+/Frontend/.pnp/          # Yarn Plug'n'Play cache
+/Frontend/.pnp.js        # Yarn Plug'n'Play script
+/Frontend/npm-debug.log* # npm debug logs
+/Frontend/yarn-debug.log* # Yarn debug logs
+/Frontend/coverage/      # Frontend test coverage reports
+
+
+# --- Backend (Python/FastAPI) Specific Ignores ---
+/Backend/__pycache__/    # Python compiled bytecode cache
+/Backend/.venv/          # Python virtual environment (common for poetry/pipenv/venv)
+/Backend/venv/           # Python virtual environment (another common name)
+/Backend/env/            # Python virtual environment (another common name)
+/Backend/*.pyc           # Python compiled files
+/Backend/*.pyo           # Python optimized compiled files
+/Backend/*.log           # Backend specific log files
+/Backend/.env            # Backend environment variables file (contains secrets)
+
+# --- IDE and Editor Specific Ignores (apply globally to the repo) ---
+.vscode/                 # VS Code settings (if shared, otherwise put in subfolders)
+.idea/                   # IntelliJ / PyCharm project files
+*.sublime-project
+*.sublime-workspace
+*.code-workspace         # VS Code workspace files
+
+# --- Common / Miscellaneous Ignores ---
+# Log files (global)
+*.log
+
+# Database files (if used directly in repo, e.g., SQLite)
+# *.sqlite3              # Uncomment if you use SQLite database files directly in repo
+
+# Package lock files for different package managers, if not specifically handled above
+# package-lock.json      # Keep if you manage frontend/backend package.json separately and want root ones ignored
+# yarn.lock
+# pnpm-lock.yaml
