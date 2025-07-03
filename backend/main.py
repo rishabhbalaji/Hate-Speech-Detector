@@ -30,4 +30,5 @@ db = Database(connection_string = db_string, db_name = db_name)
 iam = IAM(db = db)
 
 # Adding user
-print(iam.is_suitable(username = 'tom123', password = 'hello123'))
+#print(iam.is_suitable(username = 'tom123', password = 'hello123'))
+iam.create_user(username = 'test1234', password = 'test1234', first_name = 'Joe', last_name = 'Bloggs', admin = False)
