@@ -13,7 +13,9 @@ stages:
 #   stage: test
 # include:
 # - template: Security/SAST.gitlab-ci.yml
-
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "web"'
 # ADD THIS NEW JOB:
 dummy_pass_job:
   stage: test # Assign it to the 'test' stage you already have
