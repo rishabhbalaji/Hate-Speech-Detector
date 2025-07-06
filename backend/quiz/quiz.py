@@ -1,4 +1,4 @@
-from question import Question
+from quiz.question import Question
 
 class Quiz:
     '''
@@ -35,7 +35,7 @@ class Quiz:
             raise TypeError('All items in the questions list must be Question objects.')
         
         # Storing the questions
-        self._questions
+        self._questions = questions
     
     def has_question(self) -> bool:
         '''
@@ -116,4 +116,5 @@ class Quiz:
 
         # Returning if correct
         return correct
+    
        

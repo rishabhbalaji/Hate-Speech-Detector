@@ -32,6 +32,14 @@
 # Log files (global)
 *.log
 
+# Python
+__pycache__/
+*.pyc
+
+# Node
+node_modules/
+.vite/
+
 # Database files (if used directly in repo, e.g., SQLite)
 # *.sqlite3              # Uncomment if you use SQLite database files directly in repo
 
