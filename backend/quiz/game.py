@@ -1,6 +1,6 @@
-from utils.database import Database
-from quiz.question import Question
-from quiz.quiz import Quiz
+from backend.utils.database import Database
+from .question import Question
+from .quiz import Quiz
 import numpy as np
 
 class Game:

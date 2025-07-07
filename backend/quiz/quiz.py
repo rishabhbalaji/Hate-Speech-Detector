@@ -1,4 +1,4 @@
-from quiz.question import Question
+from backend.quiz.question import Question
 
 class Quiz:
     '''
