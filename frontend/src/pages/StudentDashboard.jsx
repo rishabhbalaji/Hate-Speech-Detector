@@ -7,12 +7,11 @@ const StudentDashboard = () => {
     const navigate = useNavigate();
 
     const handleHateSpeechIdentifierClick = () => {
-        navigate('/hate-speech-identifier'); // <--- UPDATED: Navigate to the new page
+        navigate('/hate-speech-identifier');
     };
 
     const handleGamifiedQuizClick = () => {
-        alert("Navigate to Gamified Quiz Page");
-        // navigate('/gamified-quiz'); // Future navigation
+        navigate('/gamified-quiz'); // <--- UPDATED: Navigate to the new quiz page
     };
 
     const handleViewFullHistory = () => {
