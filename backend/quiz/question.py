@@ -69,6 +69,19 @@ class Question:
         - list[str] : Potential answers to the questions
         '''
         return self._answers
+    
+    def get_answer(self) -> int:
+        '''
+        Retrieves the index of the question 
+        that is correct
+        
+        Input args:
+        - None
+
+        Return:
+        - (int) : Integer (0th indexed that is true)
+        '''
+        return self._answer
 
     def is_correct(self, answer : int) -> bool:
         '''
