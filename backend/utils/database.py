@@ -53,7 +53,13 @@ class Database:
         try:
         
             # Creating the client
-            self.client = pymongo.MongoClient(self.connection_string)
+            self.client = pymongo.MongoClient(
+                self.connection_string,
+                serverSelectionTimeoutMS    = 30000,
+                connectTimeoutMS            = 30000,
+                tlsAllowInvalidCertificates = True  
+            )
+
 
             # The ping command is cheap and does not require auth.
             # It confirms that the connection is working.
