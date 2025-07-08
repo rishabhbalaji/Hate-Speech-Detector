@@ -202,4 +202,4 @@ async def get_protected_data(current_user: User = Depends(get_current_user)):
     Return:
     - (dict) : Profile of logged in user
     '''
-    return {"message": f"Hello, {current_user.username}! This is protected data."}
+    return {"message": f"Hello, {current_user.get_username()}! This is protected data."}

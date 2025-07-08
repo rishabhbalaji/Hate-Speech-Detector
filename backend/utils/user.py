@@ -98,7 +98,15 @@ class User:
         Return:
         - (str) : First name and last name
         '''
-        return f'{self.__first_name__} {self.__last_name__}'
+        # Retrieving the names
+        first = self.__first_name__ if self.__first_name__ is not None else ''
+        last = self.__last_name__ if self.__last_name__ is not None else ''
+
+        # Concatenating the name
+        full_name = f'{first} {last}'.strip() 
+
+        # Returning option with none
+        return full_name if full_name else None 
     
     def to_dict(self) -> dict:
         '''
@@ -116,5 +124,6 @@ class User:
             'username'   : self.get_username(),
             'first_name' : self.__first_name__,
             'last_name'  : self.__last_name__,
-            'admin'      : self.__admin__
+            'admin'      : self.__admin__,
+            'full_name'  : self.get_name() 
         }
