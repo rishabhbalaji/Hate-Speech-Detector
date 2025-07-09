@@ -1,4 +1,4 @@
-!pip install --upgrade --force-reinstall transformers datasets scikit-learn torch pandas matplotlib seaborn
+
 
 import pandas as pd
 import torch
