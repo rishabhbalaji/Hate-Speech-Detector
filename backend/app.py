@@ -1,5 +1,3 @@
-# app.py
-
 # Importing the models
 from models.sklearn_model import SklearnModel
 
@@ -12,70 +10,130 @@ from utils.user import User
 
 # Importing FastAPI functionality
 from fastapi import FastAPI, Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordRequestForm
-from pydantic import BaseModel
-from typing import Optional
+from pydantic import BaseModel, Field
+from typing import Optional, List
 
 # Functionality to determine environment variables
 import os
-import sys
 from dotenv import load_dotenv
 from pathlib import Path
+from contextlib import asynccontextmanager
 
 # CORS configuration for your React GUI
 from fastapi.middleware.cors import CORSMiddleware
+import datetime
+from history.history import History
 
-# Import your IAM API router
-from utils.api import router as iam_router, get_iam 
+# IAM router
+from utils.api import router as iam_router, get_iam, get_current_user
 
-# Path of the model
-path_model = 'models_state/LR_English_TFIDF_TM_20250629.joblib'
+# Import the History API router and its setter from history/api.py
+from history.api import router as history_router, set_history_manager
 
-# Creating the model
-model = SklearnModel(name = 'Logistic Regression')
-model.load(model_path = path_model)
+# Global variables
+db_connection            : Optional[Database]     = None
+iam_instance             : Optional[IAM]          = None
+history_manager_instance : Optional[History]      = None
+model_instance           : Optional[SklearnModel] = None
 
-# Establishing a connection to the database
-# Constructin the path of the environment variable
-dotenv_path = 'credentials.env'
 
-# Connecting to the correct environment path
-load_dotenv(dotenv_path = dotenv_path)
+# Start up / shut down
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    '''
+    Context manager to handle application startup and shutdown events.
+    Initializes database connection, IAM, History manager, and ML model on startup,
+    and closes database connection on shutdown.
+    '''
+    # Specifying the global variables used during the application
+    global db_connection, iam_instance, history_manager_instance, model_instance
 
-# Retrieving properties of username
-db_password = os.getenv('DB_PASSWORD')
-db_string = os.getenv('DB_STRING')
+    # Print out of when the application started up
+    print(f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Application starting up...")
+    
+    try:
+        # Step 1:  Load Environment Variables (best placed here for lifecycle)
+        project_root = Path(__file__).resolve().parent
+        dotenv_path = project_root / 'credentials.env'
+        load_dotenv(dotenv_path=dotenv_path)
 
-# Putting the password in the string
-db_string = db_string.replace('<db_password>', db_password)
+        # Step 1a: Retrieving variables from
+        db_password                 = os.getenv('DB_PASSWORD')
+        db_string_template          = os.getenv('DB_STRING')
+        db_name                     = os.getenv('DB_NAME', 'Hate_App')
+        predictions_collection_name = os.getenv('PREDICTIONS_COLLECTION', 'predictions')
 
-# Name of my database
-db_name = 'Hate_App'
+        # Step 1b: Addressing database password
+        #        : - It is not possible to run application without the password
+        if not db_password or not db_string_template:
+            raise ValueError("Database credentials (DB_PASSWORD, DB_STRING) not found in .env file.")
 
-# Creating the database object
-db = Database(connection_string = db_string, db_name = db_name)
+        # Step 1c: Putting the passowrd in place
+        db_connection_string = db_string_template.replace('<db_password>', db_password)
 
-# Creating the IAM object
-iam = IAM(db = db)
+        # Step 2 : connecting to the database
+        db_connection = Database(connection_string = db_connection_string, db_name = db_name)
+        if db_connection.get_database() is None:
+            raise RuntimeError("Database connection failed during startup.")
+        print(f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Database connection established.")
 
-# Establishing the API
+        # Step 3 : Initialising the IAM module
+        iam_instance = IAM(db = db_connection)
+        print(f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] IAM manager initialized.")
+
+        # Step 4 : Initialize History Manager instance
+        history_manager_instance = History(db_connection=db_connection, collection_name=predictions_collection_name)
+        print(f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] History manager initialized.")
+
+        # 5. Initialize Machine Learning Model
+        model_path     = 'models_state/LR_English_TFIDF_TM_20250629.joblib'
+        model_instance = SklearnModel(name='Logistic Regression')
+        model_instance.load(model_path=model_path)
+        print(f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] ML Model '{model_instance.name}' loaded from {model_path}.")
+
+        #############################################
+        #        Inject dependencies                #
+        #############################################
+
+        # 1. Inject History Manager into its router
+        set_history_manager(history_manager_instance)
+        
+        # 2. Inject IAM instance using FastAPI's dependency override mechanism
+        # This tells FastAPI: whenever 'get_iam' dependency is requested,
+        # instead of its default, provide our globally initialized 'iam_instance'.
+        # This must be done on the main app object.
+        # This lambda function captures 'iam_instance' *after* it's been initialized.
+        app.dependency_overrides[get_iam] = lambda: iam_instance 
+        
+        print(f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Dependencies injected into API routers.")
+
+    # ... except when things go wrong
+    except Exception as e:
+        print(f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] CRITICAL: Application startup failed: {e}")
+        raise RuntimeError(f"Failed to initialize essential services: {e}") from e
+
+    # Yield control to start allowing requests to be served
+    yield 
+
+    # --- Shutdown Logic ---
+    print(f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Application shutting down...")
+    if db_connection:
+        db_connection.close_connection()
+        print(f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Database connection closed during shutdown.")
+
+
+# --- FastAPI Application Instance ---
 app = FastAPI(
-    title       = 'Hate Speech Detection for Education',
-    description = 'API module for the app',
-    version     = '1.0.0',
+    title        = 'Hate Speech Detection for Education',
+    description  = 'API module for the app',
+    version      = '1.0.0',
+    lifespan     = lifespan # Use the lifespan context manager for startup/shutdown
 )
 
-# Override the get_iam dependency in the router to use the global iam instance
-iam_router.dependencies.insert(0, Depends(lambda: iam))
-
-# Include your IAM API router
-app.include_router(iam_router, tags = ['IAM'])
-
-
+# --- CORS Configuration ---
 origins = [
-    "http://localhost:5173",  # Your React app's development # changed 3000 to 5173
-    # Add other origins where your React app might be hosted in production
-    "http://your-production-react-app.com", # Placeholder, replace with your actual production URL
+    "http://localhost:5173",
+    "http://your-production-react-app.com",
 ]
 
 app.add_middleware(
@@ -86,15 +144,40 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# You can add other routes specific to your model here, for example:
-@app.post('/predict')
-async def predict_hate_speech(text: str, current_user: User = Depends(iam_router.dependencies[0])): # Example of reusing the current_user dependency
-    # In a real app, you'd probably use a Pydantic model for the request body
-    # and might have more sophisticated authorization (e.g., admin only)
-    if not current_user:
+# --- Include API Routers ---
+app.include_router(iam_router, tags=['IAM Authentication'])
+app.include_router(history_router, tags=['Predictions History'])
+
+# --- Define Pydantic Model for Prediction Request ---
+class PredictionRequest(BaseModel):
+    text: str = Field(..., example="This is a test sentence.")
+
+# --- General Prediction Endpoint ---
+@app.post('/predict',
+          summary="Predict hate speech",
+          description="Analyzes input text to predict if it contains hate speech.",
+          response_description="Returns the input text and the model's prediction (0 or 1).")
+async def predict_hate_speech(
+    request: PredictionRequest,
+    current_user: User = Depends(get_current_user) # This correctly uses get_current_user from utils.api
+):
+    '''
+    Performs hate speech prediction on the given text. Requires authentication.
+
+    - **text**: The input text to classify.
+    '''
+    if model_instance is None:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail='Authentication required to use prediction service.',
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="ML model not loaded. Service unavailable."
         )
-    prediction = model.predict(text)
-    return {"text": text, "prediction": prediction}
+
+    try:
+        prediction_result = model_instance.predict(request.text)
+        return {"text": request.text, "prediction": int(prediction_result)}
+    except Exception as e:
+        print(f"An error occurred during prediction: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="An error occurred during prediction processing."
+        )
