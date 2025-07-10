@@ -9,7 +9,7 @@ import joblib
 from .base_model import BaseModel
 
 # Importing pre-processing method
-from utils.nlp import preprocess_for_basic_nlp
+from backend.utils.nlp import preprocess_for_basic_nlp
 
 # Importing numpy
 import numpy as np
@@ -29,7 +29,6 @@ parent_dir = os.path.dirname(current_dir)
 # This allows Python to find 'utils/'
 if parent_dir not in sys.path:
     sys.path.append(parent_dir)
-
 
 
 class SklearnModel(BaseModel):
@@ -68,12 +67,13 @@ class SklearnModel(BaseModel):
         '''
         # Processing our text
         text_processed = preprocess_for_basic_nlp(text = text)
+        print(f"[DEBUG] Preprocessed single text: {text_processed}")
         
         # Scikit-learn models often take numerical features, so we need a vectorizer
         # For prediction, we need to transform the single text input
         # Note: The vectorizer needs to be fitted on training data *before*
         #       being used for prediction. This example assumes a pre-fitted one.
-        return self.vectorizer.transform([text])
+        return self.vectorizer.transform([text_processed])
 
     def predict(self, text : str) -> float:
         '''
@@ -91,7 +91,9 @@ class SklearnModel(BaseModel):
 
         # Assuming binary classification, predict_proba returns probabilities for each class
         # We want the probability of the "hate" class (assuming 1 is hate)
-        return self.model.predict_proba(processed_input)[0, 1]
+        proba = self.model.predict_proba(processed_input)[0, 1]
+        print(f"[DEBUG] Single text prediction probability (hate): {proba}")
+        return proba
     
     def predict_text(self, text : str) -> str:
         '''
@@ -110,6 +112,7 @@ class SklearnModel(BaseModel):
 
         # Determining what the text should be
         text_output = 'This is hate speech' if p >= 0.5 else 'This is not hate speech'
+        print(f"[DEBUG] Final text output: {text_output}")
         return text_output
 
     def load(self, model_path: str) -> None:
@@ -123,11 +126,13 @@ class SklearnModel(BaseModel):
         - None
         '''
         # Opening the file with model parameters
+        print(f"[DEBUG] Loading model from path: {model_path}")
         loaded_artifacts = joblib.load(model_path)
 
         # Setting the model parameters
         self.model      = loaded_artifacts['model']
         self.vectorizer = loaded_artifacts['vectorizer']
+        print("[DEBUG] Model and vectorizer loaded successfully")
 
     def save(self, model_path: str) -> None:
         '''
@@ -144,3 +149,26 @@ class SklearnModel(BaseModel):
             'model': self.model,
             'vectorizer': self.vectorizer
         }, model_path)
+
+    def predict_batch(self, texts: list) -> list:
+        '''
+        Predicts the hate speech label (0 or 1) for a list of texts.
+
+        Args:
+        - texts (list of str): List of input texts.
+
+        Returns:
+        - List[int]: List of predicted class labels (0 or 1).
+        '''
+        # Preprocess each text
+        processed = [preprocess_for_basic_nlp(t) for t in texts]
+        print(f"[DEBUG] Preprocessed batch texts: {processed}")
+
+        # Vectorize all processed texts
+        features = self.vectorizer.transform(processed)
+        print(f"[DEBUG] Feature shape from vectorizer: {features.shape}")
+
+        # Predict and return
+        predictions = self.model.predict(features)
+        print(f"[DEBUG] Model batch predictions: {predictions}")
+        return predictions
