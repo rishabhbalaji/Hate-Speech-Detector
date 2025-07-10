@@ -1,0 +1,547 @@
+//template
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>404 Page Demo - Speech Engine</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tilt+Neon:wght@400;600;700&family=Audiowide:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* Reset and base styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* CSS Variables */
+        :root {
+            --page-bg: #E8E8E8;
+            --page-text: #030303;
+            --box-bg: #030303;
+            --box-text: #E8E8E8;
+            --accent-orange: #FC8337;
+            --accent-cyan: #1FBFCF;
+            --shadow-color: rgba(0, 0, 0, 0.4);
+            --border-subtle: rgba(232, 232, 232, 0.2);
+            --error-red: #FF6B6B;
+            --success-green: #51CF66;
+            --warning-yellow: #FFD43B;
+        }
+
+        body {
+            font-family: "Tilt Neon", sans-serif;
+            background-color: var(--page-bg);
+            color: var(--page-text);
+        }
+
+        .notFoundPageContainer {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            min-height: 100dvh;
+            color: var(--page-text);
+            font-family: "Tilt Neon", sans-serif;
+            background-color: var(--page-bg);
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .notFoundBox {
+            background-color: var(--box-bg);
+            color: var(--box-text);
+            padding: 40px 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px var(--shadow-color);
+            text-align: center;
+            max-width: 600px;
+            width: 100%;
+            border: 1px solid var(--border-subtle);
+            box-sizing: border-box;
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .iconContainer {
+            margin-bottom: 20px;
+        }
+
+        .errorIcon {
+            font-size: 4em;
+            color: var(--accent-orange);
+            font-weight: 900;
+            font-family: "Audiowide", sans-serif;
+            text-shadow: 0 0 20px rgba(252, 131, 55, 0.3);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        .title {
+            font-size: 2.5em;
+            color: var(--accent-orange);
+            margin-bottom: 15px;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            font-family: "Audiowide", sans-serif;
+        }
+
+        .subtitle {
+            font-size: 1.1em;
+            color: var(--box-text);
+            margin-bottom: 10px;
+            font-family: "Tilt Neon", sans-serif;
+        }
+
+        .pathCode {
+            background-color: rgba(252, 131, 55, 0.1);
+            color: var(--accent-orange);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            border: 1px solid rgba(252, 131, 55, 0.2);
+        }
+
+        .description {
+            font-size: 1em;
+            color: rgba(232, 232, 232, 0.8);
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+
+        .autoRedirectBox {
+            background-color: rgba(31, 191, 207, 0.1);
+            border: 1px solid rgba(31, 191, 207, 0.3);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 25px;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .autoRedirectText {
+            margin: 0 0 10px 0;
+            color: var(--accent-cyan);
+            font-size: 0.95em;
+        }
+
+        .countdown {
+            font-weight: bold;
+            color: var(--accent-orange);
+            font-size: 1.1em;
+        }
+
+        .cancelButton {
+            background: none;
+            border: 1px solid var(--accent-cyan);
+            color: var(--accent-cyan);
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.3s ease;
+            font-family: "Tilt Neon", sans-serif;
+        }
+
+        .cancelButton:hover {
+            background-color: var(--accent-cyan);
+            color: var(--box-bg);
+        }
+
+        .buttonContainer {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+        }
+
+        .primaryButton {
+            padding: 15px 30px;
+            font-size: 1.1em;
+            background: linear-gradient(135deg, var(--accent-orange), #FF6B35);
+            color: var(--box-bg);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-family: "Tilt Neon", sans-serif;
+            transition: all 0.3s ease;
+            min-width: 160px;
+        }
+
+        .primaryButton:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(252, 131, 55, 0.4);
+        }
+
+        .secondaryButton {
+            padding: 15px 30px;
+            font-size: 1.1em;
+            background: transparent;
+            color: var(--box-text);
+            border: 2px solid var(--border-subtle);
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-family: "Tilt Neon", sans-serif;
+            transition: all 0.3s ease;
+            min-width: 160px;
+        }
+
+        .secondaryButton:hover {
+            border-color: var(--accent-cyan);
+            color: var(--accent-cyan);
+            transform: translateY(-2px);
+        }
+
+        .suggestionsContainer {
+            margin-bottom: 25px;
+        }
+
+        .suggestionsTitle {
+            font-size: 1.1em;
+            color: var(--box-text);
+            margin-bottom: 15px;
+            font-family: "Tilt Neon", sans-serif;
+        }
+
+        .suggestionsList {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .suggestionButton {
+            background: rgba(232, 232, 232, 0.05);
+            border: 1px solid var(--border-subtle);
+            color: var(--box-text);
+            padding: 12px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.95em;
+            font-family: "Tilt Neon", sans-serif;
+            transition: all 0.3s ease;
+            min-width: 200px;
+        }
+
+        .suggestionButton:hover {
+            background-color: rgba(31, 191, 207, 0.1);
+            border-color: var(--accent-cyan);
+            color: var(--accent-cyan);
+        }
+
+        .helpText {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        .helpText p {
+            font-size: 0.9em;
+            color: rgba(232, 232, 232, 0.6);
+            margin: 0;
+            font-style: italic;
+        }
+
+        .demoControls {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--box-bg);
+            color: var(--box-text);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border-subtle);
+            box-shadow: 0 5px 15px var(--shadow-color);
+            z-index: 1000;
+        }
+
+        .demoControls h4 {
+            margin-bottom: 10px;
+            color: var(--accent-orange);
+            font-size: 0.9em;
+        }
+
+        .demoControls button {
+            display: block;
+            width: 100%;
+            margin-bottom: 8px;
+            padding: 8px 12px;
+            background: var(--accent-cyan);
+            color: var(--box-bg);
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85em;
+            transition: all 0.3s ease;
+        }
+
+        .demoControls button:hover {
+            background: #17a2b8;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 768px) {
+            .notFoundBox {
+                padding: 30px 20px;
+                margin: 10px;
+            }
+
+            .title {
+                font-size: 2em;
+            }
+
+            .errorIcon {
+                font-size: 3em;
+            }
+
+            .buttonContainer {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .primaryButton,
+            .secondaryButton {
+                width: 100%;
+                max-width: 280px;
+            }
+
+            .suggestionButton {
+                width: 100%;
+                max-width: 280px;
+            }
+
+            .demoControls {
+                position: relative;
+                top: auto;
+                right: auto;
+                margin: 10px;
+                width: calc(100% - 20px);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .notFoundPageContainer {
+                padding: 10px;
+            }
+
+            .notFoundBox {
+                padding: 25px 15px;
+            }
+
+            .title {
+                font-size: 1.8em;
+            }
+
+            .errorIcon {
+                font-size: 2.5em;
+            }
+
+            .pathCode {
+                display: block;
+                margin: 5px 0;
+                word-break: break-all;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="demoControls">
+        <h4>Demo Controls</h4>
+        <button onclick="resetDemo()">Reset Demo</button>
+        <button onclick="toggleAutoRedirect()">Toggle Auto-redirect</button>
+        <button onclick="simulateError()">Simulate Error</button>
+    </div>
+
+    <!-- 404 Page Content -->
+    <div class="notFoundPageContainer">
+        <div class="notFoundBox">
+            <div class="iconContainer">
+                <div class="errorIcon">404</div>
+            </div>
+            
+            <h1 class="title">Page Not Found</h1>
+            
+            <p class="subtitle">
+                The page <code class="pathCode" id="attemptedPath">/some-missing-page</code> doesn't exist.
+            </p>
+
+            <p class="description">
+                You might have mistyped the URL or the page may have been moved or deleted.
+            </p>
+
+            <!-- Auto-redirect notification -->
+            <div class="autoRedirectBox" id="autoRedirectBox">
+                <p class="autoRedirectText">
+                    Redirecting to home page in <span class="countdown" id="countdown">10</span> seconds
+                </p>
+                <button class="cancelButton" onclick="cancelAutoRedirect()">
+                    Cancel Auto-redirect
+                </button>
+            </div>
+
+            <!-- Action buttons -->
+            <div class="buttonContainer">
+                <button class="primaryButton" onclick="goHome()">
+                    Go to Home Page
+                </button>
+                
+                <button class="secondaryButton" onclick="goBack()">
+                    Go Back
+                </button>
+            </div>
+
+            <!-- Suggested navigation -->
+            <div class="suggestionsContainer">
+                <h3 class="suggestionsTitle">Or try these pages:</h3>
+                <div class="suggestionsList">
+                    <button class="suggestionButton" onclick="navigateTo('/')">
+                        Home / Login
+                    </button>
+                    <button class="suggestionButton" onclick="navigateTo('/dashboard')">
+                        Student Dashboard
+                    </button>
+                    <button class="suggestionButton" onclick="navigateTo('/hate-speech-identifier')">
+                        Hate Speech Identifier
+                    </button>
+                </div>
+            </div>
+
+            <!-- Additional help text -->
+            <div class="helpText">
+                <p>If you believe this is an error, please contact the Speech Engine support team.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let countdownInterval;
+        let currentCountdown = 10;
+        let autoRedirectEnabled = true;
+
+        function startCountdown() {
+            if (!autoRedirectEnabled) return;
+            
+            countdownInterval = setInterval(() => {
+                currentCountdown--;
+                document.getElementById('countdown').textContent = currentCountdown;
+                
+                if (currentCountdown <= 0) {
+                    clearInterval(countdownInterval);
+                    goHome();
+                }
+            }, 1000);
+        }
+
+        function cancelAutoRedirect() {
+            autoRedirectEnabled = false;
+            clearInterval(countdownInterval);
+            document.getElementById('autoRedirectBox').classList.add('hidden');
+        }
+
+        function toggleAutoRedirect() {
+            if (autoRedirectEnabled) {
+                cancelAutoRedirect();
+            } else {
+                autoRedirectEnabled = true;
+                currentCountdown = 10;
+                document.getElementById('countdown').textContent = currentCountdown;
+                document.getElementById('autoRedirectBox').classList.remove('hidden');
+                startCountdown();
+            }
+        }
+
+        function resetDemo() {
+     
+            clearInterval(countdownInterval);
+            autoRedirectEnabled = true;
+            currentCountdown = 10;
+            document.getElementById('countdown').textContent = currentCountdown;
+            document.getElementById('autoRedirectBox').classList.remove('hidden');
+        
+            const paths = ['/some-missing-page', '/invalid-route', '/old-page', '/broken-link'];
+            const randomPath = paths[Math.floor(Math.random() * paths.length)];
+            document.getElementById('attemptedPath').textContent = randomPath;
+        
+            startCountdown();
+            
+
+            const box = document.querySelector('.notFoundBox');
+            box.style.animation = 'none';
+            box.offsetHeight; // Trigger reflow
+            box.style.animation = 'fadeInUp 0.6s ease-out';
+        }
+
+        function goHome() {
+            alert('In a real app, this would navigate to: /');
+            console.log('Navigating to home page');
+        }
+
+        function goBack() {
+            if (window.history.length > 1) {
+                alert('In a real app, this would go back in history');
+                console.log('Going back in history');
+            } else {
+                alert('No history available, going to home page');
+                goHome();
+            }
+        }
+
+        function navigateTo(path) {
+            alert(`In a real app, this would navigate to: ${path}`);
+            console.log(`Navigating to: ${path}`);
+        }
+
+        function simulateError() {
+            // This would be used with an error boundary in React
+            alert('This demonstrates what would happen with a JavaScript error');
+            console.error('Simulated error for demonstration');
+        }
+
+        window.addEventListener('load', () => {
+            startCountdown();
+        });
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                clearInterval(countdownInterval);
+            } else if (autoRedirectEnabled && currentCountdown > 0) {
+                startCountdown();
+            }
+        });
+    </script>
+</body>
+</html>
