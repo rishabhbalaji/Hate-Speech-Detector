@@ -40,6 +40,10 @@ __pycache__/
 node_modules/
 .vite/
 
+# Model artifacts and large files
+backend/models_state/classifier/
+backend/models_state/generative/
+
 # Database files (if used directly in repo, e.g., SQLite)
 # *.sqlite3              # Uncomment if you use SQLite database files directly in repo
 

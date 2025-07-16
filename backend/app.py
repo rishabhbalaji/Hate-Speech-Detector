@@ -1,239 +1,154 @@
-# Importing the models
-from models.sklearn_model import SklearnModel
- 
-# Importing database functionality
-from utils.database import Database
- 
-# Importing IAM functionality
-from utils.iam import IAM
-from utils.user import User
- 
-# Importing FastAPI functionality
-from fastapi import FastAPI, Depends, HTTPException, status
-from pydantic import BaseModel, Field
-from typing import Optional, List
- 
-# Functionality to determine environment variables
+# External library imports
 import os
-from dotenv import load_dotenv
-from pathlib import Path
-from contextlib import asynccontextmanager
- 
-# CORS configuration for your React GUI
-from fastapi.middleware.cors import CORSMiddleware
 import datetime
+from pathlib import Path
+from typing import Optional
+from contextlib import asynccontextmanager
+from dotenv import load_dotenv
+from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
+
+# Application imports
+from utils.database import Database
+from utils.iam import IAM
+from utils.api import router as iam_router, get_iam
 from history.history import History
- 
-# IAM router
-from utils.api import router as iam_router, get_iam, get_current_user
- 
-# Import the History API router and its setter from history/api.py
 from history.api import router as history_router, set_history_manager
- 
-# Global variables
-db_connection            : Optional[Database]     = None
-iam_instance             : Optional[IAM]          = None
-history_manager_instance : Optional[History]      = None
-model_instance           : Optional[SklearnModel] = None
- 
- 
-# Start up / shut down
+
+# --- Model and Model API Imports ---
+from models.sklearn_model import SklearnModel
+from models.hf_generative import HuggingFaceGenerative
+from models.api import (
+    hf_generative_router, set_hf_generative_model,
+    sklearn_router, set_sklearn_model
+)
+
+# Globa variables
+db_connection               : Optional[Database]              = None
+iam_instance                : Optional[IAM]                   = None
+history_manager_instance    : Optional[History]               = None
+sklearn_model_instance      : Optional[SklearnModel]          = None
+hf_generative_model_instance: Optional[HuggingFaceGenerative] = None
+
+# --- Application Lifespan (Startup/Shutdown) ---
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     '''
-    Context manager to handle application startup and shutdown events.
-    Initializes database connection, IAM, History manager, and ML model on startup,
-    and closes database connection on shutdown.
+    Sets up all the application ready for use
+
+    Input args:
+    - app (FastAPI) : App 
+    
+    Return:
+    - None
     '''
-    # Specifying the global variables used during the application
-    global db_connection, iam_instance, history_manager_instance, model_instance
- 
-    # Print out of when the application started up
+    # Setting the global variables
+    global db_connection, iam_instance, history_manager_instance, sklearn_model_instance, hf_generative_model_instance
+
+    # Notifying user that application is starting up 
     print(f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Application starting up...")
-   
+    
+    # Performing the start up logic
     try:
-        # Step 1:  Load Environment Variables (best placed here for lifecycle)
+        
+        # Identifying root of the project and identify the credentials files
         project_root = Path(__file__).resolve().parent
-        dotenv_path = project_root / 'credentials.env'
-        load_dotenv(dotenv_path=dotenv_path)
- 
-        # Step 1a: Retrieving variables from
-        db_password                 = os.getenv('DB_PASSWORD')
-        db_string_template          = os.getenv('DB_STRING')
-        db_name                     = os.getenv('DB_NAME', 'Hate_App')
-        predictions_collection_name = os.getenv('PREDICTIONS_COLLECTION', 'predictions')
- 
-        # Step 1b: Addressing database password
-        #        : - It is not possible to run application without the password
+        load_dotenv(dotenv_path=project_root / 'credentials.env')
+
+        # Extracting the connection string and password
+        db_password        = os.getenv('DB_PASSWORD')
+        db_string_template = os.getenv('DB_STRING')
+
+        # Check - Has both the password and string been located?
         if not db_password or not db_string_template:
-            raise ValueError("Database credentials (DB_PASSWORD, DB_STRING) not found in .env file.")
- 
-        # Step 1c: Putting the passowrd in place
+            raise ValueError('DB credentials not found.')
+        
+        # Performing connection to the database
         db_connection_string = db_string_template.replace('<db_password>', db_password)
- 
-        # Step 2 : connecting to the database
-        db_connection = Database(connection_string = db_connection_string, db_name = db_name)
-        if db_connection.get_database() is None:
-            raise RuntimeError("Database connection failed during startup.")
-        print(f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Database connection established.")
- 
-        # Step 3 : Initialising the IAM module
-        iam_instance = IAM(db = db_connection)
-        print(f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] IAM manager initialized.")
- 
-        # Step 4 : Initialize History Manager instance
-        history_manager_instance = History(db_connection=db_connection, collection_name=predictions_collection_name)
-        print(f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] History manager initialized.")
- 
-        # 5. Initialize Machine Learning Model
-        model_path     = 'models_state/LR_English_TFIDF_TM_20250629.joblib'
-        model_instance = SklearnModel(name='Logistic Regression')
-        model_instance.load(model_path=model_path)
-        print(f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] ML Model '{model_instance.name}' loaded from {model_path}.")
- 
-        #############################################
-        #        Inject dependencies                #
-        #############################################
- 
-        # 1. Inject History Manager into its router
+        db_connection        = Database(connection_string = db_connection_string, db_name = os.getenv('DB_NAME', 'Hate_App'))
+        print('Database connection established.')
+
+        # Connecting the AIM and history object
+        iam_instance             = IAM(db=db_connection)
+        history_manager_instance = History(db_connection = db_connection, collection_name = os.getenv('PREDICTIONS_COLLECTION', 'predictions'))
+        print('IAM and History managers initialized.')
+
+        # Load the SKlearn model
+        sklearn_model_path     = 'models_state/LR_English_TFIDF_TM_20250629.joblib'
+        sklearn_model_instance = SklearnModel(name = 'Logistic Regression')
+
+        # Injecting the Sklearn Model
+        sklearn_model_instance.load(model_path = sklearn_model_path)
+        set_sklearn_model(sklearn_model_instance) 
+        print(f"Sklearn model '{sklearn_model_instance.name}' loaded from {sklearn_model_path} and injected.")
+
+        # Loading and injecting HuggingFace model
+        hf_generative_model_instance = HuggingFaceGenerative(use_local_models=True, local_models_dir='./models_state')
+        set_hf_generative_model(hf_generative_model_instance) 
+        print(f"HuggingFace model '{hf_generative_model_instance.name}' loaded and injected.")
+        
+        # Inection IAM instance
         set_history_manager(history_manager_instance)
-       
-        # 2. Inject IAM instance using FastAPI's dependency override mechanism
-        # This tells FastAPI: whenever 'get_iam' dependency is requested,
-        # instead of its default, provide our globally initialized 'iam_instance'.
-        # This must be done on the main app object.
-        # This lambda function captures 'iam_instance' *after* it's been initialized.
         app.dependency_overrides[get_iam] = lambda: iam_instance
-       
-        print(f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Dependencies injected into API routers.")
- 
-    # ... except when things go wrong
+        print("Dependencies injected into API routers.")
+
+        # Check - Have local files been downloaded?
+        hf_generative_model_path = './models/models_state/generative'
+        if not os.path.isdir(hf_generative_model_path):
+            print('---' * 20)
+            print(f"ERROR: Generative model files not found at '{hf_generative_model_path}'")
+            print("Please run the download script to get the required files:")
+            print("\n    python models/download_hf_generative.py\n")
+            print('---' * 20)
+        
+            # Using sys.exit() might be better here, but raising an error works too
+            raise FileNotFoundError('Essential model files are missing. Application cannot start.')
+
+    # Exception - Something when wrong in start-up
     except Exception as e:
-        print(f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] CRITICAL: Application startup failed: {e}")
+        print(f"CRITICAL: Application startup failed: {e}")
         raise RuntimeError(f"Failed to initialize essential services: {e}") from e
- 
-    # Yield control to start allowing requests to be served
+
+    # Yielding control of the API
     yield
- 
-    # --- Shutdown Logic ---
+
+    # Check down logic
     print(f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Application shutting down...")
     if db_connection:
         db_connection.close_connection()
-        print(f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Database connection closed during shutdown.")
- 
- 
-# --- FastAPI Application Instance ---
+        print("Database connection closed.")
+
+# FastAPI application
 app = FastAPI(
-    title        = 'Hate Speech Detection for Education',
-    description  = 'API module for the app',
-    version      = '1.0.0',
-    lifespan     = lifespan # Use the lifespan context manager for startup/shutdown
+    title       = 'Hate Speech Detection API',
+    description = 'Provides access to multiple hate speech detection models.',
+    version     = '2.0.0',
+    lifespan    = lifespan
 )
- 
-# --- CORS Configuration ---
-origins = [
-    "http://localhost:5173",
-    "http://your-production-react-app.com",
-]
- 
+
+# CORS Configuration
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins     = ['http://localhost:5173'],
+    allow_credentials = True,
+    allow_methods     = ["*"],
+    allow_headers     = ["*"],
 )
- 
-# --- Include API Routers ---
-app.include_router(iam_router, tags=['IAM Authentication'])
-app.include_router(history_router, tags=['Predictions History'])
- 
-# --- Define Pydantic Model for Prediction Request ---
-class PredictionRequest(BaseModel):
-    text: str = Field(..., example="This is a test sentence.")
- 
-# --- General Prediction Endpoint ---
-@app.post('/predict',
-          summary="Predict hate speech",
-          description="Analyzes input text to predict if it contains hate speech.",
-          response_description="Returns the input text and the model's prediction (0 or 1).")
-async def predict_hate_speech(
-    request: PredictionRequest,
-    current_user: User = Depends(get_current_user) # This correctly uses get_current_user from utils.api
-):
-    '''
-    Performs hate speech prediction on the given text. Requires authentication.
- 
-    - **text**: The input text to classify.
-    '''
-    if model_instance is None:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="ML model not loaded. Service unavailable."
-        )
- 
-    try:
-        prediction_result = model_instance.predict(request.text)
-        return {"text": request.text, "prediction": int(prediction_result)}
-    except Exception as e:
-        print(f"An error occurred during prediction: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="An error occurred during prediction processing."
-        )
- 
 
-# Importing prediction logging functionality
-from backend.utils.prediction_logger import PredictionLogger
+# API router
+app.include_router(iam_router, tags = ['IAM Authentication'])
+app.include_router(history_router, tags = ['Predictions History'])
 
-# Pydantic model for the prediction input
-class PredictionInput(BaseModel):
-    '''
-    It represents the input structure for predictions.
-    Used by the frontend to send data.
-    '''
-    text   : str                    # The text to classify
-    reason : Optional[str] = None  # Optional justification or reason
-    human_label  : Optional[str] = None
+# Add the Sklearn model router
+app.include_router(
+    sklearn_router,
+    prefix = '/sklearn',
+    tags   = ['Sklearn Model']
+)
 
-# Pydantic model for the prediction response
-class PredictionOutput(BaseModel):
-    '''
-    It represents the structure of the prediction response.
-    Sent back to the frontend after processing.
-    '''
-    prediction : str               # The final predicted label
-    message    : str               # Status or info message
-
-@app.post('/predict', response_model = PredictionOutput)
-async def predict_text(input: PredictionInput, username: str = "anonymous"): #,current_user: User = Depends(iam.get_user) (if oauth is completed we can use this to verify user)
-    '''
-    Accepts a text input and predicts whether it is hate or not.
-    Also logs the prediction into the MongoDB collection.
-
-    Input args:
-    - input (PredictionInput) : Contains user input text and optional reason
-    '''
-    try:
-        # Step 1 - Extract the text ,optional reason and optional human label
-        input_text = input.text
-        reason     = input.reason
-        human_label  = input.human_label
-
-        # Step 2 - Run prediction using the existing ML model
-        pred_class = model.predict_batch([input_text])[0]
-        label      = 'hate' if pred_class == 1 else 'not hate'
-
-        # Step 3 - Log the prediction into the MongoDB collection
-        logger = PredictionLogger()
-        logger.log_prediction(input_text = input_text, label = label, reason = reason, human_label=human_label, username = username)
-
-        # Step 4 - Return the prediction result to the user
-        return PredictionOutput(prediction = label, message = 'Prediction completed successfully.')
-
-    # Handling error if any step fails
-    except Exception as e:
-        raise HTTPException(
-            status_code = status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail      = f"Prediction failed due to error: {str(e)}",
-        )
+# Add the HuggingFace model router
+app.include_router(
+    hf_generative_router,
+    prefix = '/hf_generative', 
+    tags   = ['HuggingFace Generative Model']
+)
