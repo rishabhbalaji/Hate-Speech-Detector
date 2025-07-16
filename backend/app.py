@@ -15,22 +15,22 @@ from utils.api import router as iam_router, get_iam
 from history.history import History
 from history.api import router as history_router, set_history_manager
 
-# --- Model and Model API Imports ---
+# Model API impors
 from models.sklearn_model import SklearnModel
 from models.hf_generative import HuggingFaceGenerative
+from models.gemini_generative import GeminiHateSpeechModel
 from models.api import (
-    hf_generative_router, set_hf_generative_model,
-    sklearn_router, set_sklearn_model
+    load_model, hf_generative_router,
+    sklearn_router, gemini_router
 )
 
 # Globa variables
 db_connection               : Optional[Database]              = None
 iam_instance                : Optional[IAM]                   = None
 history_manager_instance    : Optional[History]               = None
-sklearn_model_instance      : Optional[SklearnModel]          = None
-hf_generative_model_instance: Optional[HuggingFaceGenerative] = None
 
-# --- Application Lifespan (Startup/Shutdown) ---
+
+# Application start-up
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     '''
@@ -43,7 +43,7 @@ async def lifespan(app: FastAPI):
     - None
     '''
     # Setting the global variables
-    global db_connection, iam_instance, history_manager_instance, sklearn_model_instance, hf_generative_model_instance
+    global db_connection, iam_instance, history_manager_instance
 
     # Notifying user that application is starting up 
     print(f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Application starting up...")
@@ -77,15 +77,25 @@ async def lifespan(app: FastAPI):
         sklearn_model_path     = 'models_state/LR_English_TFIDF_TM_20250629.joblib'
         sklearn_model_instance = SklearnModel(name = 'Logistic Regression')
 
-        # Injecting the Sklearn Model
-        sklearn_model_instance.load(model_path = sklearn_model_path)
-        set_sklearn_model(sklearn_model_instance) 
-        print(f"Sklearn model '{sklearn_model_instance.name}' loaded from {sklearn_model_path} and injected.")
+        # Model 1: Load the Sklearn model
+        sklearn_model_path = 'models_state/LR_English_TFIDF_TM_20250629.joblib'
+        sklearn_model = SklearnModel(name='Logistic Regression')
+        sklearn_model.load(model_path=sklearn_model_path)
+        load_model('sklearn', sklearn_model) # Use the generic loader
+        print(f"Sklearn model '{sklearn_model.name}' loaded from {sklearn_model_path} and injected.")
 
-        # Loading and injecting HuggingFace model
-        hf_generative_model_instance = HuggingFaceGenerative(use_local_models=True, local_models_dir='./models_state')
-        set_hf_generative_model(hf_generative_model_instance) 
-        print(f"HuggingFace model '{hf_generative_model_instance.name}' loaded and injected.")
+        # Model 2: Load the HuggingFace model
+        hf_generative_model = HuggingFaceGenerative(use_local_models = True, local_models_dir = './models_state')
+        load_model('huggingface', hf_generative_model) # Use the generic loader
+        print(f"HuggingFace model '{hf_generative_model.name}' loaded and injected.")
+
+        # Model 3: Load the Gemini model (ADDED)
+        gemini_api_key = os.getenv('GEMINI_API_KEY')
+        if not gemini_api_key:
+            raise ValueError("GEMINI_API_KEY not found in credentials.env")
+        gemini_model = GeminiHateSpeechModel(name='gemini-1.5-flash', api_key=gemini_api_key)
+        load_model('gemini', gemini_model) # Use the generic loader
+        print(f"Gemini model '{gemini_model.name}' initialized and injected.")
         
         # Inection IAM instance
         set_history_manager(history_manager_instance)
@@ -93,7 +103,7 @@ async def lifespan(app: FastAPI):
         print("Dependencies injected into API routers.")
 
         # Check - Have local files been downloaded?
-        hf_generative_model_path = './models/models_state/generative'
+        hf_generative_model_path = './models_state/generative'
         if not os.path.isdir(hf_generative_model_path):
             print('---' * 20)
             print(f"ERROR: Generative model files not found at '{hf_generative_model_path}'")
@@ -122,7 +132,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title       = 'Hate Speech Detection API',
     description = 'Provides access to multiple hate speech detection models.',
-    version     = '2.0.0',
+    version     = '1.0.0',
     lifespan    = lifespan
 )
 
@@ -151,4 +161,10 @@ app.include_router(
     hf_generative_router,
     prefix = '/hf_generative', 
     tags   = ['HuggingFace Generative Model']
+)
+# Add the Gemini model router 
+app.include_router(
+    gemini_router,
+    prefix = '/gemini',
+    tags   = ['Gemini Model']
 )

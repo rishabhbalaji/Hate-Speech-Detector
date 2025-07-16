@@ -1,121 +1,138 @@
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
-from typing import Optional
+from typing import Optional, Dict
 from models.hf_generative import HuggingFaceGenerative
 from models.sklearn_model import SklearnModel
+from models.gemini_generative import GeminiHateSpeechModel
+
+############################################################
+#                   Shared Requests                        #
+############################################################ 
+# One set of request/response models can be used for all endpoints.
+class PredictionRequest(BaseModel):
+    '''
+    A generic request model for any text-based prediction.
+    This has been refactored and design to work across all
+    the models we want to develop
+    '''
+    # Specifying the request needs a text argument
+    text: str = Field(..., min_length = 1, example = 'This is some text to analyze.')
+
+class PredictionResponse(BaseModel):
+    '''
+    A generic response model for any model's prediction.
+    Again, this is an improvement of the refactoring to
+    minimise code repitition
+    '''
+    # Properties that are predicted during the hate speech
+    is_hate_speech         : bool
+    hate_speech_probability: float = Field(..., ge=0, le=1)
+    explanation            : str
+    input_text             : str
+
+############################################################
+#                Shared Model Load                         #
+############################################################
+
+# List of all the models to use
+_loaded_models: Dict[str, BaseModel] = {}
+
+def load_model(name: str, model: BaseModel):
+    '''
+    Loads a model instance into the central registry.
+    
+    Input args:
+    - name (str) : Internal name of the model
+    - model (BaseModel) :
+    '''
+    # Accesin the global variable for models
+    global _loaded_models
+
+    # Specifying that we are storing the model
+    # against its name
+    _loaded_models[name] = model
+
+def get_model_dependency(model_name: str) -> callable:
+    '''
+    A dependency factory.
+    This function returns another function, which is the actual dependency
+    FastAPI will use to retrieve a loaded model by its name.
+    '''
+    def _get_model() -> BaseModel:
+        '''
+        Hidden method that actually accesses the model
+        and raises an exception in the model cannot be
+        located
+        '''
+        # Check - Is the internal model name already stored?
+        if model_name not in _loaded_models:
+
+            # ... If not, raising an exception
+            raise HTTPException(
+                status_code = status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail      = f"Model '{model_name}' is not loaded."
+            )
+        
+        # Else, returning the model to the parent method
+        return _loaded_models[model_name]
+    
+    # Returning the output to the method
+    return _get_model
+
 
 ############################################################
 #         Model 1 - HuggingFaceGenerative                  #
 #             (hf_generative.py)                           #
 ############################################################
 
-# Dependency injection set-up
-_hf_model_instance: Optional[HuggingFaceGenerative] = None
-
-def set_hf_generative_model(model: HuggingFaceGenerative):
-    '''
-    Sets the global Hugging Face model instance
-
-    Input args:
-    - model (HuggingFaceGenerative) : Model for use
-
-    Return:
-    - None
-    '''
-    # Bringing the HF model in scope
-    global _hf_model_instance
-
-    # Setting it to the 
-    _hf_model_instance = model
-
-def get_hf_generative_model() -> HuggingFaceGenerative:
-    '''
-    Dependency to get the loaded Hugging Face model instance.
-
-    Input args:
-    - None
-
-    Return:
-    - (HuggingFaceGenerative) - exception is not set
-    '''
-    # Check - Has the model been set?
-    if _hf_model_instance is None:
-
-        # ... If not, throwing 503 error
-        raise HTTPException(
-            status_code = status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail      = 'HuggingFace Generative model is not loaded.'
-        )
-
-    # Else, if model has been set, return it
-    return _hf_model_instance
-
-
-class HFGenerativeRequest(BaseModel):
-    '''
-    Request to be sent to our model
-    '''
-    # Specifying the 
-    text: str = Field(..., min_length = 1, example = 'You are stupid and worthless.')
-
-class HFGenerativeResponse(BaseModel):
-    '''
-    Response from the model
-    '''
-    # Parameters of the return
-    is_hate_speech          : bool
-    hate_speech_probability : float = Field(..., ge=0, le=1)
-    explanation             : str
-    input_text              : str
-
-# API router
+# Router for the HF API
 hf_generative_router = APIRouter()
 
-# Prediction model
-@hf_generative_router.post(
-    '/predict',
-    response_model = HFGenerativeResponse,
-    summary        = 'Predict hate speech with explanation',
-    description    = 'Analyzes text using the HuggingFace Generative model.'
-)
-async def predict_hf_generative(request: HFGenerativeRequest,
-    model: HuggingFaceGenerative = Depends(get_hf_generative_model)) -> HFGenerativeResponse:
+@hf_generative_router.post('/predict', response_model = PredictionResponse,
+    summary='Predict hate speech with HuggingFace model')
+async def predict_hf_generative(
+    request: PredictionRequest,
+    model: HuggingFaceGenerative = Depends(get_model_dependency('huggingface'))
+) -> PredictionResponse:
     '''
-    Retrieves a hate speech detection classification
+    Returns a HuggingFace prediction for the model
 
     Input args:
-    - request (HFGenerativeRequest) : Request with test to be classifier
-    - model (HuggingFaceGenerative) : Pre-trained HF generative model
-
-    Return: 
-    - HFGenerativeResponse
-    '''
-    # Performing the classification
+    - request (PredictionRequest)  : PyDantic object with text attribute
+    - model (HuggingFaceGenerative): Pre-trained HF model for use
+    
+    Return:
+    - (PredictionResponse) : Result with all outputs
+    ''' 
+    # Putting inside a try / catch to handle errors
     try:
-
-        # ... Extracting test to be classifier
+         
+        # ... Extracting the text from the request
         input_text = request.text
 
-        # ... Performing the classification
+        # ... Making predicted probability and test
         hate_score            = model.predict(input_text)
         full_explanation_text = model.predict_text(input_text)
 
-        # ... Identifying the explanation
+        # ... Putting a placeholder (in case explanation is not available)
         explanation_part = 'Explanation not available.'
+
+        # Check - Has the explanation been provided?
         if 'Contextual Explanation:' in full_explanation_text:
-            explanation_part = full_explanation_text.split("Contextual Explanation:", 1)[1].strip()
 
+            # ... If so, overriding the explanation
+            explanation_part = full_explanation_text.split('Contextual Explanation:', 1)[1].strip()
 
-        # Formatting a response
-        return HFGenerativeResponse(
+        # Creating our prediction response
+        return PredictionResponse(
             is_hate_speech          = (hate_score > 0.5),
             hate_speech_probability = hate_score,
             explanation             = explanation_part,
             input_text              = input_text
         )
     
-    # Else, something has gone wrong
+    # Exception ... Something went wrong the prediction
     except Exception as e:
         raise HTTPException(
             status_code = status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -124,105 +141,94 @@ async def predict_hf_generative(request: HFGenerativeRequest,
     
 
 ############################################################
-#         Model 2 - HuggingFaceGenerative                  #
+#         Model 2 - SklearnModel                           #
 #             (sklearn_model.py)                           #
 ############################################################
 
-# PyDantic representation of the model
-_sklearn_model_instance: Optional[SklearnModel] = None
-
-def set_sklearn_model(model: SklearnModel) -> None:
-    '''
-    Sets the global Sklearn model instance
-
-    Input args:
-    - model (SklearnModel) : TF+IDF / LR for progression
-
-    Return:
-    - None
-    '''
-    # Setting the model as global
-    global _sklearn_model_instance
-
-    # Setting 
-    _sklearn_model_instance = model
-
-def get_sklearn_model() -> SklearnModel:
-    '''
-    Dependency to get the loaded Sklearn model instance
-
-    Input args:
-    - None
-
-    Return:
-    - (SklearnModel) : Trained model for classification
-    '''
-    # Check - Has the model been set?
-    if _sklearn_model_instance is None:
-
-        # ... If not, raising a 503 error
-        raise HTTPException(
-            status.HTTP_503_SERVICE_UNAVAILABLE,
-            'Sklearn model not loaded.'
-        )
-    
-    # Else, if model set, returning the model
-    return _sklearn_model_instance
-
-# Pydantic models for the Sklearn model
-class SklearnRequest(BaseModel):
-    '''
-    Representation of the request that is
-    sent to the mode
-    '''
-    # Specifying the text to be classified
-    text: str = Field(..., min_length = 1, example = 'This is a test sentence.')
-
-class SklearnResponse(BaseModel):
-    '''
-    Response from the api model of the prediction
-    that it makes
-    '''
-    # Parameters of the model
-    is_hate_speech          : bool
-    hate_speech_probability : float = Field(..., ge = 0, le = 1)
-    explanation             : str
-    input_text              : str
-
-# Router for the Sklearn model
+# Creating our router object
 sklearn_router = APIRouter()
 
-@sklearn_router.post('/predict', response_model = SklearnResponse,
-                     summary = 'Predict with Sklearn (with basic explanation)')
-async def predict_sklearn(request: SklearnRequest, 
-                          model: SklearnModel = Depends(get_sklearn_model)) -> SklearnResponse:
+@sklearn_router.post('/predict', response_model = PredictionResponse,
+                    summary='Predict hate speech with Sklearn model')
+async def predict_sklearn(
+    request: PredictionRequest,
+    model: SklearnModel = Depends(get_model_dependency('sklearn'))
+) -> PredictionResponse:
     '''
-    Retrieves a prediction about whather this is hate
-    speech or not
+    Makes a prediction with the sci-kit learn model
 
     Input args:
-    - request (SklearnRequest) : Request with text
-    - model (SklearnModel)     : Trained model
-
+    - request (PredictionRequest) : PyDantic model with text attribute
+    - model (SklearnModel)        : Sci-kit learn model pre-trained for classification
+    
     Return:
-    - SklearnResponse
+    - PredictionResponse : Result
     '''
+    # Making a prediction 
+    # - Exceptions
     try:
-        # Get the probability from the model
-        probability = model.predict(request.text)
-        is_hate     = probability > 0.5
-        
-        # Generate the simple explanation text, mirroring the model's predict_text() method
-        explanation_text = model.predict_text(text = request.text)
-        
-        # Constructing a
-        return SklearnResponse(
-            is_hate_speech          = is_hate,
+
+        # Retrieving the probabilities and text
+        probability      = model.predict(request.text)
+        explanation_text = model.predict_text(text=request.text)
+
+        # Converting to standardise response
+        return PredictionResponse(
+            is_hate_speech          = (probability > 0.5),
             hate_speech_probability = probability,
             explanation             = explanation_text,
             input_text              = request.text
         )
     
-    # Else, something has gone wrong
+    # Throwing an error
     except Exception as e:
-        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, f"Prediction error: {e}")
+        raise HTTPException(status_code = status.HTTP_500_INTERNAL_SERVER_ERROR, detail = f"Prediction error: {e}")
+    
+############################################################
+#           Model 3 - GeminiHateSpeechModel                #
+#             (gemini_generative.py)                       #
+############################################################
+
+# Creating a router for the Gemini Model
+gemini_router = APIRouter()
+
+@gemini_router.post('/predict', response_model = PredictionResponse,
+    summary='Predict hate speech with Gemini model')
+async def predict_gemini(
+    request: PredictionRequest,
+    model: GeminiHateSpeechModel = Depends(get_model_dependency('gemini'))
+) -> PredictionResponse:
+    '''
+    Makes a prediction with the Gemini Model
+
+    Input args:
+    - request (PredictionRequest)   : Standardised request with text attribute
+    - model (GeminiHateSpeechModel) : Gemini LLM
+    '''
+    # Handling the prediction
+    try:
+
+        # ... Extracting the text from the input
+        input_text = request.text
+
+        # ... Performing pre-processing to the prompt
+        prompt = model.preprocess(input_text)
+
+        # ... Making a prediction of probability and model
+        probability = model.predict(prompt)
+        explanation = model.predict_text(prompt)
+
+        # ... Returning a structured response
+        return PredictionResponse(
+            is_hate_speech          = (probability > 0.5),
+            hate_speech_probability = probability,
+            explanation             = explanation,
+            input_text              = input_text
+        )
+    
+    # ... Except an error has been raised
+    except Exception as e:
+        raise HTTPException(
+            status_code = status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail      = f"An error occurred during Gemini prediction: {str(e)}"
+        )

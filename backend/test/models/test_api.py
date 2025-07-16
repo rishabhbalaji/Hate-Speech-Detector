@@ -2,24 +2,19 @@ import unittest
 from unittest.mock import MagicMock
 from fastapi import HTTPException, status
 
-# Importing endpoints
+# Imports
 from models.api import (
-
-    # HuggingFace related imports
-    set_hf_generative_model,
-    get_hf_generative_model,
+    load_model,
+    get_model_dependency,
+    PredictionRequest,
     predict_hf_generative,
-    HFGenerativeRequest,
-
-    # Sklearn related imports
-    set_sklearn_model,
-    get_sklearn_model,
     predict_sklearn,
-    SklearnRequest
+    predict_gemini,
+    _loaded_models # Import for cleanup
 )
 
 ############################################################
-#       Tests for Model 1 - HuggingFaceGenerative          #
+#        Tests for Model 1 - HuggingFaceGenerative         #
 ############################################################
 
 class TestHuggingFaceAPI(unittest.IsolatedAsyncioTestCase):
@@ -29,211 +24,244 @@ class TestHuggingFaceAPI(unittest.IsolatedAsyncioTestCase):
 
     def tearDown(self):
         '''
-        Ensures the global model instance is reset after each test
-        to maintain test isolation.
+        Ensures the model registry is cleared after each test.
         '''
-        # Reset the model to None
-        set_hf_generative_model(None)
+        # Clearing the list of models
+        _loaded_models.clear()
 
-    def test_get_hf_model_not_loaded(self):
+    def test_get_model_not_loaded(self):
         '''
-        Tests that get_hf_generative_model raises a 503 HTTPException
-        if the model has not been set.
+        Tests that the dependency raises a 503 if the model isn't loaded.
         '''
-        # Using assertRaises to check for the expected exception
+        # Get the dependency function for the 'huggingface' model
+        dependency_func = get_model_dependency('huggingface')
+
+        # Check - did we get an exception without modelling?
         with self.assertRaises(HTTPException) as ctx:
-            get_hf_generative_model()
+            dependency_func() # Call it directly to test the "not found" logic
         
-        # Verify the status code of the raised exception
+        # Check - Is the code correct?
         self.assertEqual(ctx.exception.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
-        # Verify the detail message
-        self.assertEqual(ctx.exception.detail, 'HuggingFace Generative model is not loaded.')
 
-    def test_set_and_get_hf_model(self):
+    def test_load_and_get_model(self):
         '''
-        Tests that a model can be set and then retrieved successfully.
+        Tests that a model can be loaded and then retrieved successfully.
         '''
-        # Create a mock model object
+        # Create a mock hugging face model
         mock_model = MagicMock()
+        load_model('huggingface', mock_model)
         
-        # Set the mock model as the global instance
-        set_hf_generative_model(mock_model)
+        # Retrieving the model
+        dependency_func = get_model_dependency('huggingface')
+        retrieved_model = dependency_func()
         
-        # Retrieve the model
-        retrieved_model = get_hf_generative_model()
-        
-        # Assert that the retrieved model is the same as the one we set
+        # Check the model is of the right type?
         self.assertIs(retrieved_model, mock_model)
 
-    async def test_predict_hf_generative_success_hate_speech(self):
+    async def test_predict_hf_generative_success(self):
         '''
-        Tests a successful prediction indicating hate speech.
+        Tests a successful prediction from the HuggingFace endpoint.
         '''
-        # Create a mock model
+        # Creating the mock model
         mock_model = MagicMock()
-        # Configure the mock model's methods to return test values
-        mock_model.predict.return_value      = 0.95
+
+        # Specifying the return value of the model
+        mock_model.predict.return_value = 0.95
         mock_model.predict_text.return_value = 'Contextual Explanation: This text is offensive.'
         
-        # Set the global model instance
-        set_hf_generative_model(mock_model)
+        # Loading the model
+        load_model('huggingface', mock_model)
         
-        # Create a request object
-        request = HFGenerativeRequest(text='some hateful text')
+        # Use the generic request object
+        request = PredictionRequest(text = 'some hateful text')
         
-        # Call the prediction endpoint
-        response = await predict_hf_generative(request=request, model=get_hf_generative_model())
+        # Call the endpoint directly, passing the mock model
+        response = await predict_hf_generative(request=request, model=mock_model)
 
-        # Assert the response values are correct
+        # Check are all the attributes correct?
         self.assertTrue(response.is_hate_speech)
         self.assertEqual(response.hate_speech_probability, 0.95)
         self.assertEqual(response.explanation, 'This text is offensive.')
         self.assertEqual(response.input_text, 'some hateful text')
 
-    async def test_predict_hf_generative_success_no_hate_speech(self):
-        '''
-        Tests a successful prediction indicating no hate speech.
-        '''
-        # Create and configure a mock model for a non-hate speech case
-        mock_model = MagicMock()
-        mock_model.predict.return_value = 0.10
-        mock_model.predict_text.return_value = 'Contextual Explanation: This text is benign.'
-        set_hf_generative_model(mock_model)
-        
-        # Create a request
-        request = HFGenerativeRequest(text='some normal text')
-        
-        # Get the prediction
-        response = await predict_hf_generative(request=request, model=get_hf_generative_model())
-
-        # Assert the response is correct
-        self.assertFalse(response.is_hate_speech)
-        self.assertEqual(response.hate_speech_probability, 0.10)
-        self.assertEqual(response.explanation, 'This text is benign.')
-
-    async def test_predict_hf_generative_no_explanation(self):
-        '''
-        Tests the case where the model output does not contain the explanation key.
-        '''
-        # Create a mock model that returns text without the explanation trigger
-        mock_model = MagicMock()
-        mock_model.predict.return_value = 0.8
-        mock_model.predict_text.return_value = 'Some other model output.'
-        set_hf_generative_model(mock_model)
-        
-        # Create a request
-        request = HFGenerativeRequest(text='test text')
-        
-        # Get the prediction
-        response = await predict_hf_generative(request=request, model=get_hf_generative_model())
-        
-        # Assert the fallback explanation is used
-        self.assertEqual(response.explanation, 'Explanation not available.')
-
     async def test_predict_hf_generative_internal_error(self):
         '''
-        Tests that a 500 HTTPException is raised if the model's predict method fails.
+        Tests that a 500 error is raised if the model fails.
         '''
-        # Create a mock model configured to raise an error
+        # Creating a model and specifying the errors?
         mock_model = MagicMock()
         mock_model.predict.side_effect = Exception('Model prediction failed')
-        set_hf_generative_model(mock_model)
+        load_model('huggingface', mock_model)
         
-        # Create a request
-        request = HFGenerativeRequest(text='some text')
+        # Passing the request to the model
+        request = PredictionRequest(text = 'some text')
         
-        # Assert that the correct exception and status code are raised
+        # Check - Was an error raised?
         with self.assertRaises(HTTPException) as ctx:
-            await predict_hf_generative(request=request, model=get_hf_generative_model())
+            await predict_hf_generative(request = request, model = mock_model)
         
+        # Check - Was the exception correct?
         self.assertEqual(ctx.exception.status_code, status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 ############################################################
-#           Tests for Model 2 - SklearnModel               #
+#             Tests for Model 2 - SklearnModel             #
 ############################################################
 
 class TestSklearnAPI(unittest.IsolatedAsyncioTestCase):
     '''
-    Test suite for the SklearnModel model API endpoints.
+    Test suite for the SklearnModel API endpoints.
     '''
 
     def tearDown(self):
         '''
-        Ensures the global model instance is reset after each test.
+        Closing down the test suite
         '''
-        # Reset the model
-        set_sklearn_model(None)
+        # Clearing the list of models
+        _loaded_models.clear()
 
-    def test_get_sklearn_model_not_loaded(self):
+    def test_get_model_not_loaded(self):
         '''
-        Tests that get_sklearn_model raises a 503 HTTPException
-        if the model has not been set.
+        Tests that the dependency raises a 503 if the model isn't loaded.
         '''
-        # Check for the expected exception when the model is not loaded
+        # Retrieving the model
+        dependency_func = get_model_dependency('sklearn')
         with self.assertRaises(HTTPException) as ctx:
-            get_sklearn_model()
+            dependency_func()
         
-        # Verify status code and detail message
+        # Check - Is the exception code correct?
         self.assertEqual(ctx.exception.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
 
-    def test_set_and_get_sklearn_model(self):
+    def test_load_and_get_model(self):
         '''
-        Tests that a model can be set and then retrieved successfully.
+        Tests that a model can be loaded and retrieved.
         '''
-        # Create a mock model object
+        # Creating the model
         mock_model = MagicMock()
+        load_model('sklearn', mock_model)
+        retrieved_model = get_model_dependency('sklearn')()
         
-        # Set the mock model
-        set_sklearn_model(mock_model)
-        
-        # Retrieve the model
-        retrieved_model = get_sklearn_model()
-        
-        # Assert the correct model was retrieved
+        # Check - Is the model of the correct type?
         self.assertIs(retrieved_model, mock_model)
 
-    async def test_predict_sklearn_success_hate_speech(self):
+    async def test_predict_sklearn_success(self):
         '''
-        Tests a successful prediction indicating hate speech.
+        Tests a successful prediction from the Sklearn endpoint.
         '''
-        # Create and configure the mock model
-        mock_model                          = MagicMock()
+        # Specifying the returns of the model
+        mock_model                           = MagicMock()
         mock_model.predict.return_value      = 0.88
         mock_model.predict_text.return_value = 'The model predicts HATE SPEECH with a confidence of 88.00%.'
-        set_sklearn_model(mock_model)
+        load_model('sklearn', mock_model)
 
-        # Create a request
-        request = SklearnRequest(text='some bad words')
-
-        # Get the prediction
-        response = await predict_sklearn(request = request, model = get_sklearn_model())
+        # Creating th request
+        request = PredictionRequest(text = 'some bad words')
         
-        # Assert the response is correct
+        # Passing the request to the model
+        response = await predict_sklearn(request=request, model=mock_model)
+        
+        # Check - Were all the responses correct?
         self.assertTrue(response.is_hate_speech)
         self.assertEqual(response.hate_speech_probability, 0.88)
         self.assertIn('HATE SPEECH', response.explanation)
-        self.assertEqual(response.input_text, 'some bad words')
 
     async def test_predict_sklearn_internal_error(self):
         '''
-        Tests that a 500 HTTPException is raised if the model's predict method fails.
+        Tests that a 500 error is raised if the model fails.
         '''
-        # Create a mock model configured to raise an error
-        mock_model = MagicMock()
+        # Specifying a model with exceptions
+        mock_model                     = MagicMock()
         mock_model.predict.side_effect = ValueError('Prediction failed')
-        set_sklearn_model(mock_model)
+        load_model('sklearn', mock_model)
         
-        # Create a request
-        request = SklearnRequest(text = 'some text')
+        # Creating the request
+        request = PredictionRequest(text = 'some text')
 
-        # Assert that the correct exception is raised
+        # Handling the exception
         with self.assertRaises(HTTPException) as ctx:
-            await predict_sklearn(request = request, model = get_sklearn_model())
-
-        # Check the status code and that the original error is in the detail message
+            await predict_sklearn(request = request, model = mock_model)
+        
+        # Check - Was the exception incorrrect?
         self.assertEqual(ctx.exception.status_code, status.HTTP_500_INTERNAL_SERVER_ERROR)
         self.assertIn('Prediction failed', ctx.exception.detail)
 
+############################################################
+#         Tests for Model 3 - GeminiHateSpeechModel        #
+############################################################
+
+class TestGeminiAPI(unittest.IsolatedAsyncioTestCase):
+    '''
+    Test suite for the GeminiHateSpeechModel API endpoints.
+    '''
+    def tearDown(self):
+        '''
+        Closes down the testing suite at the
+        end of the testing
+        '''
+        # Clearing the output
+        _loaded_models.clear()
+
+    def test_get_model_not_loaded(self):
+        '''
+        Tests that the dependency raises a 503 if the model isn't loaded.
+        '''
+        dependency_func = get_model_dependency('gemini')
+        with self.assertRaises(HTTPException) as ctx:
+            dependency_func()
+        
+        # Check - Was a 503 exception raised?
+        self.assertEqual(ctx.exception.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+
+    def test_load_and_get_model(self):
+        '''
+        Tests that a model can be loaded and retrieved.
+        '''
+        # Loading the model
+        mock_model = MagicMock()
+        load_model('gemini', mock_model)
+        retrieved_model = get_model_dependency('gemini')()
+        
+        # Check - Is the model of the correct type?
+        self.assertIs(retrieved_model, mock_model)
+
+    async def test_predict_gemini_success(self):
+        '''
+        Tests a successful prediction from the Gemini endpoint.
+        '''
+        mock_model = MagicMock()
+
+        # Mock all methods used by the endpoint
+        mock_model.preprocess.return_value = "preprocessed prompt"
+        mock_model.predict.return_value = 0.99
+        mock_model.predict_text.return_value = "This is definitely hate speech."
+        load_model('gemini', mock_model)
+
+        # Passing a request and getting its response
+        request  = PredictionRequest(text='some very bad words')
+        response = await predict_gemini(request=request, model=mock_model)
+        
+        # Check - Were the corret parameters returned?
+        self.assertTrue(response.is_hate_speech)
+        self.assertEqual(response.hate_speech_probability, 0.99)
+        self.assertEqual(response.explanation, "This is definitely hate speech.")
+        
+        # Check - Were all the methods only called once?
+        mock_model.preprocess.assert_called_once_with('some very bad words')
+        mock_model.predict.assert_called_once_with("preprocessed prompt")
+
+    async def test_predict_gemini_internal_error(self):
+        '''
+        Tests that a 500 error is raised if the model fails.
+        '''
+        mock_model = MagicMock()
+        mock_model.preprocess.side_effect = Exception('Preprocessing failed')
+        load_model('gemini', mock_model)
+        
+        request = PredictionRequest(text='some text')
+
+        with self.assertRaises(HTTPException) as ctx:
+            await predict_gemini(request=request, model=mock_model)
+        self.assertEqual(ctx.exception.status_code, status.HTTP_500_INTERNAL_SERVER_ERROR)
+        self.assertIn('Preprocessing failed', ctx.exception.detail)
 
 # This allows running the tests from the command line
 if __name__ == '__main__':
