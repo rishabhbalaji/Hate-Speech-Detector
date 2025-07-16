@@ -9,7 +9,7 @@ import joblib
 from .base_model import BaseModel
 
 # Importing pre-processing method
-from backend.utils.nlp import preprocess_for_basic_nlp
+from utils.nlp import preprocess_for_basic_nlp
 
 # Importing numpy
 import numpy as np
