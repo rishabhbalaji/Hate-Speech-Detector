@@ -1,6 +1,6 @@
-from backend.utils.database import Database
-from .question import Question
-from .quiz import Quiz
+from utils.database import Database
+from quiz.question import Question
+from quiz.quiz import Quiz
 import numpy as np
 
 class Game:
@@ -243,6 +243,42 @@ class Game:
         except Exception as e: 
             print(f"ERROR: Failed to store score for {self._username}. Reason: {e}")
             raise 
+    
+    def has_question(self) -> bool:
+        '''
+        Checks if there are more questions in the quiz
+        by delegating the call to the underlying Quiz object.
+
+        Input args:
+        - None
+
+        Return:
+        - (bool)
+        '''
+        # Chech - Has quiz been set?
+        if self._quiz is None:
+            return False
+        
+        # If so, returning actual value of quiz
+        return self._quiz.has_question()
+    
+    def get_score(self) -> int:
+        '''
+        Pass-through method to retrieve the
+        score for this quiz
+
+        Input args:
+        - None
+
+        Return:
+        - (int) : Score
+        '''
+        # Check - Has quiz been set?
+        if self._quiz is None:
+            return 0
+        
+        # If so, returning actual value of quiz
+        return self._quiz.get_score()
 
 
 

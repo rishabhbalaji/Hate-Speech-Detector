@@ -38,8 +38,9 @@ class History:
             raise ValueError('collection_name must be a non-empty string.')
 
         # Storing the predictions
-        self._db = db_connection
+        self._db              = db_connection
         self._collection_name = collection_name
+        self._collection      = self._db._get_collection(self._collection_name)
 
     def retrieve_predictions(self, username: str = None, limit: int = 0) -> Predictions:
         '''
@@ -69,7 +70,7 @@ class History:
             query['username'] = username
 
         # Define the sort order for retrieval: descending by timestamp
-        sort_order = {'timestamp': -1}
+        sort_order = [('timestamp', -1)]
 
         # Fetch raw records from the database
         raw_records = self._db.get_records(
@@ -87,11 +88,14 @@ class History:
                 
                 # Performing the mapping
                 pred = Prediction(
-                    username     = record.get('username'),
-                    datetime_str = record.get('timestamp').isoformat() if record.get('timestamp') else None,
-                    text         = record.get('text'),
-                    human        = record.get('human_label'),
-                    ai           = record.get('ai_label')
+                    username          = record.get('username', 'N/A'),
+                    datetime_str      = record.get('timestamp').isoformat() if record.get('timestamp') else datetime.datetime.now().isoformat(),
+                    text              = record.get('text', ''),
+                    human             = record.get('human', False),
+                    ai                = record.get('ai', False),
+                    human_explanation = record.get('human_explanation', ''),
+                    ai_explanation    = record.get('ai_explanation', ''),
+                    p                 = record.get('p', 0.0)
                 )
                 prediction_objects.append(pred)
 
@@ -103,4 +107,43 @@ class History:
 
         # Initialize the Predictions collection with the retrieved Prediction objects
         return Predictions(initial_predictions = prediction_objects)
+    
+    def log_prediction(self, username : str, text: str, human : bool, ai : bool, human_explanation,
+                       ai_explanation, p : float) -> str:
+        '''
+        Logs a single prediction entry into the MongoDB collection with a consistent schema.
+
+        Input args:
+        - username (str) : Username of user performing the prediction
+        - text (str)     : Text that is being classified
+        - human (bool)   : What the human predicted
+        - ai (bool)      : What the AI model predicted
+        - human_explanation (str) : Reason human thought it was as such
+        - ai_explanation (str)    : Reason AI model thought it was such
+        - p (float)               : Probability of being hate
+
+        Return:
+        - (str) : ID of inserted record
+        '''
+        # Create the document with field names that match the retrieve_predictions mapping
+        prediction_data = {
+            'username'          : username,
+            'timestamp'         : datetime.datetime.utcnow(),
+            'text'              : text,
+            'human'             : human,
+            'ai'                : ai,
+            'human_explanation' : human_explanation,
+            'ai_explanation'    : ai_explanation,
+            'p'                 : p,
+            'score'             : 10 if ai == human else 0
+        }
+        # Insert the document and storing its ID
+        result = self._collection.insert_one(prediction_data)
+    
+        # Returning the ID
+        return str(result.inserted_id)
+    
+
+    
+
 

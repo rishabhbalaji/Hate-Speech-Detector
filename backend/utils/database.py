@@ -325,18 +325,16 @@ class Database:
         # Checking our query
         try:
             cursor = collection.find(query, projection)
-
+            
             if sort:
-                # Convert dictionary sort to list of tuples for PyMongo sort method
-                sort_list = [(k, v) for k, v in sort.items()]
-                cursor = cursor.sort(sort_list)
+                cursor = cursor.sort(sort)
 
+            # Apply a limit if it's a positive number
             if limit > 0:
                 cursor = cursor.limit(limit)
 
-            # Converting to a list and then returning result
-            records = list(cursor)
-            return records
+            # Return the results as a list of dictionaries
+            return list(cursor)
         
         # Check - Errors from PyMongo
         except pymongo.errors.PyMongoError as e:

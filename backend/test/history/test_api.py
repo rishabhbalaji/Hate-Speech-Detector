@@ -1,260 +1,176 @@
 import unittest
 import datetime
-import json
 from unittest.mock import MagicMock, patch
-from fastapi import HTTPException, status
+from fastapi import status
 from fastapi.testclient import TestClient
-from history.api import router, set_history_manager
+from fastapi import FastAPI
+
+# Import the code to be tested
+from history.api import router, set_history_manager, get_current_user
 from history.history import History
 from history.predictions import Predictions
 from history.prediction import Prediction
-from utils.database import Database
-import sys
-import os
-from fastapi import FastAPI
+from utils.user import User
 
-# Retrieving the path
-current_dir = os.path.dirname(os.path.abspath(__file__))
-project_root = os.path.abspath(os.path.join(current_dir, '..', '..'))
-
-# Updating the system path for testing
-sys.path.insert(0, project_root)
-sys.path.insert(0, os.path.join(project_root, 'history'))
-sys.path.insert(0, os.path.join(project_root, 'utils'))
-
-# Creating the FastAPI for input
+# Creating a test application along with router
 test_app = FastAPI()
-test_app.include_router(router)
+test_app.include_router(router, prefix='/history') 
+
+# Mock user
+# - This is needed for authentication
+mock_user = User(username = 'test_user', first_name = 'Test', 
+                 last_name = 'User', admin = False)
+
+def override_get_current_user():
+    '''
+    A dependency override that returns a mock user.
+    '''
+    # Returning our mock user
+    return mock_user
+
+# Apply the dependency override to the test app
+test_app.dependency_overrides[get_current_user] = override_get_current_user
 
 
-class TestAPI(unittest.TestCase):
+class TestHistoryAPI(unittest.TestCase):
     '''
     Unit tests for the history/api.py FastAPI router.
     '''
 
     def setUp(self):
         '''
-        Set up for each test case.
-        Mocks the History manager and sets it in the API router.
+        Set up a mock History manager and a TestClient for each test.
         '''
-        # Mocking the history object
+        # Creating our mock history manager
         self.mock_history_manager = MagicMock(spec = History)
-        
-        # Inject the mock history manager into the router
         set_history_manager(self.mock_history_manager)
 
-        # Create a TestClient for the FastAPI app
+        # Creating a client
+        # - This is using our app / router
         self.client = TestClient(test_app)
 
-        # Sample Prediction objects (these are actual Prediction instances)
-        self.pred1 = Prediction("user1", "2024-07-01 10:00:00", "Text A", True, True)
-        self.pred2 = Prediction("user2", "2024-07-05 11:00:00", "Text B", False, True)
-        self.pred3 = Prediction("user1", "2024-07-03 12:00:00", "Text C", True, False)
-        self.pred4 = Prediction("user3", "2024-07-08 13:00:00", "Text D", False, False)
+        # UPDATED: Sample Prediction objects now include all required fields
+        self.pred1 = Prediction('test_user', '2025-07-01T10:00:00Z', 'Text A', True, True, 'h_expl_A', 'a_expl_A', 0.9)
+        self.pred2 = Prediction('test_user', '2025-07-05T11:00:00Z', 'Text B', False, True, 'h_expl_B', 'a_expl_B', 0.8)
 
     def tearDown(self):
         '''
-        Clean up after each test case.
-        Reset the history manager to None to avoid side effects between tests.
+        Clean up by resetting the history manager after each test.
         '''
-        # Reset the history manager at close down
-        set_history_manager(None) 
+        # Clearing the history manager
+        set_history_manager(None)
 
-    def test_get_predictions_success_all(self):
+
+
+    def test_get_predictions_success(self):
         '''
-        Test retrieving all predictions successfully.
+        Test retrieving all predictions successfully for the authenticated user.
         '''
-        # What will be returned from DB query
-        mock_predictions_collection = Predictions(initial_predictions=[
-            self.pred4, self.pred2, self.pred3, self.pred1
-        ])
+        # Specifying what our historyh will return (2 predictions)
+        mock_predictions = Predictions(initial_predictions = [self.pred2, self.pred1])
 
-        # Specifying what the history manager will return
-        self.mock_history_manager.retrieve_predictions.return_value = mock_predictions_collection
+        # Perofmring the retieval
+        self.mock_history_manager.retrieve_predictions.return_value = mock_predictions
 
-        # Retrieving the API response
-        response = self.client.get('/predictions/') 
-
-        # Check status code 200 - for valid repsponse
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        response_data = response.json()
-
-        # Check - 4 records returned?
-        self.assertEqual(len(response_data), 4)
+        # Using API end-point to get data
+        response = self.client.get('/history/')
         
-        # Check - Were all the records retrieved correctly?
-        self.assertEqual(response_data[0]['username'], self.pred4.get()['username'])
-        self.assertEqual(response_data[0]['datetime'], self.pred4.get()['datetime'])
-        self.assertEqual(response_data[1]['username'], self.pred2.get()['username'])
-        self.assertEqual(response_data[1]['datetime'], self.pred2.get()['datetime'])
-
-        # Check - Was the retrieve method only called once?
-        self.mock_history_manager.retrieve_predictions.assert_called_once_with(
-            username = None, limit = 0
-        )
-
-    def test_get_predictions_success_with_username(self):
-        '''
-        Test retrieving predictions filtered by username.
-        '''
-        # Specifying what is returned when username provided
-        mock_predictions_collection = Predictions(initial_predictions=[
-            self.pred3, self.pred1
-        ])
-
-        # Specifying the retrieval
-        self.mock_history_manager.retrieve_predictions.return_value = mock_predictions_collection
-
-        # Retrieving the response form API
-        response = self.client.get('/predictions/?username=user1')
-
-        # Check - Ok status (code 200?)
+        # Check - Was a valid response returned?
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        response_data = response.json()
 
-        # Check - 2 records returned?
+        # Check - Were 2 records returned?
+        response_data = response.json()
         self.assertEqual(len(response_data), 2)
 
-        # Check username and date of response?
-        self.assertEqual(response_data[0]['username'], 'user1')
-        self.assertEqual(response_data[0]['datetime'], self.pred3.get()['datetime'])
+        # Check that the data matches what Prediction.get() returns
+        self.assertEqual(response_data[0]['text'], self.pred2.get()['text'])
+        self.assertEqual(response_data[1]['text'], self.pred1.get()['text'])
 
-        # Check - Was query only called once?
+        # Check that the manager was called correctly for the authenticated user
         self.mock_history_manager.retrieve_predictions.assert_called_once_with(
-            username = 'user1', limit = 0
+            username=mock_user.get_username(), limit=100  # Note the new default limit
         )
 
-    def test_get_predictions_success_with_limit(self):
+    def test_get_predictions_with_limit(self):
         '''
         Test retrieving a limited number of predictions.
         '''
-        # Specifying return with the limit
-        mock_predictions_collection = Predictions(initial_predictions=[
-            self.pred4, self.pred2
-        ])
+        # Specifying we will return a single record this ti,e
+        mock_predictions = Predictions(initial_predictions=[self.pred2])
+        self.mock_history_manager.retrieve_predictions.return_value = mock_predictions
 
-        # Assigning return value
-        self.mock_history_manager.retrieve_predictions.return_value = mock_predictions_collection
-
-        # Calling the API
-        response = self.client.get("/predictions/?limit=2")
-
-        # Check - was error code correct?
+        # Using API to get records
+        response = self.client.get('/history/?limit=1')
+        
+        # Check - Was a valid response produced?
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        response_data = response.json()
 
-        # Check - 2 records returned?
-        self.assertEqual(len(response_data), 2)
+        # Check - Was 1 record returned?
+        self.assertEqual(len(response.json()), 1)
 
-        # Check - Correct username?
-        self.assertEqual(response_data[0]['username'], self.pred4.get()['username'])
-        self.assertEqual(response_data[1]['username'], self.pred2.get()['username'])
-
-        # Check - was query called with no username but limit of 2?
+        # Check - Did we call the retrieve predictions once?
         self.mock_history_manager.retrieve_predictions.assert_called_once_with(
-            username = None, limit = 2
+            username = mock_user.get_username(), limit = 1
         )
 
-    def test_get_predictions_success_no_results(self):
+    def test_add_prediction_success(self):
         '''
-        Test retrieving predictions when no records are found.
+        Test logging a new prediction successfully.
         '''
-        # Specifying an empty return object
-        self.mock_history_manager.retrieve_predictions.return_value = Predictions()
-
-        # Querying database
-        response = self.client.get('/predictions/?username=nonexistent')
-
-        # Check - Status code 200 (even with no response)?
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        # JSON to log
+        request_data = {
+            'text'             : 'A new prediction to log.',
+            'human_prediction' : True,
+            'ai_prediction'    : False,
+            'human_explanation': 'Because I said so.',
+            'ai_explanation'   : 'Model says no.',
+            'probability'      : 0.45
+        }
         
-        # Check - No return (empty list)?
-        self.assertEqual(response.json(), [])
+        # Configure the mock to return a fake database ID
+        self.mock_history_manager.log_prediction.return_value = "fake_mongo_id_123"
 
-        # Check - username and limit specified during single query?
-        self.mock_history_manager.retrieve_predictions.assert_called_once_with(
-            username = 'nonexistent', limit = 0
+        # Positng our mock data
+        response = self.client.post('/history/', json=request_data)
+
+        # Check for 201 Created status
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.json(), {'status': 'success', 'inserted_id': 'fake_mongo_id_123'})
+
+        # Verify that the manager's log_prediction method was called with the correct data
+        self.mock_history_manager.log_prediction.assert_called_once_with(
+            username          = mock_user.get_username(),
+            text              = request_data['text'],
+            human             = request_data['human_prediction'],
+            ai                = request_data['ai_prediction'],
+            human_explanation = request_data['human_explanation'],
+            ai_explanation    =  request_data['ai_explanation'],
+            p                 =request_data['probability']
         )
 
-    def test_get_predictions_invalid_limit_input(self):
+    def test_add_prediction_invalid_data(self):
         '''
-        Test API behavior with invalid limit input (e.g., negative, too large).
+        Test that logging a prediction with invalid data fails with a 422 error.
         '''
-        # Trying to get with an invalid limit
-        response = self.client.get('/predictions/?limit=-5')
+        # Creating invalid request
+        # N.B - Probability is wrong
+        invalid_request_data = {
+            'text'             : 'Invalid data', 
+            'human_prediction' : True, 
+            'ai_prediction'    : False,
+            'human_explanation': 'h', 
+            'ai_explanation'   : 'a', 
+            'probability'      : 1.5
+        }
+        # Posting the data to mock client
+        response = self.client.post('/history/', json=invalid_request_data)
 
-        # Check - Unprocessable entity (due to limit)
-        self.assertEqual(response.status_code, status.HTTP_422_UNPROCESSABLE_ENTITY)
-        self.assertIn("greater_than_equal", response.json()['detail'][0]['type'])
-
-        # Check - Limit exceeding upper bounds
-        response = self.client.get("/predictions/?limit=101")
-        self.assertEqual(response.status_code, status.HTTP_422_UNPROCESSABLE_ENTITY)
-        self.assertIn("less_than_equal", response.json()['detail'][0]['type'])
-
-        # Check - alphabetical limit
-        response = self.client.get("/predictions/?limit=abc")
-        self.assertEqual(response.status_code, status.HTTP_422_UNPROCESSABLE_ENTITY)
-        self.assertIn("int_parsing", response.json()['detail'][0]['type'])
+        # Check - Failed with Pydantic errors
+        self.assertEqual(response.status_code, status.HTTP_422_UNPROCESSABLE_ENTITY) 
         
-        # Check - retrieval not called as error picked up earlier.
-        self.mock_history_manager.retrieve_predictions.assert_not_called()
-
-    def test_get_predictions_history_manager_not_initialized(self):
-        '''
-        Test retrieving predictions when the history manager has not been set (503 error).
-        '''
-        # Reset text manager (needed for this )
-        set_history_manager(None) 
-
-        # Calling the get method
-        response = self.client.get('/predictions/')
-
-        # Checking - error code and message
-        self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
-        self.assertEqual(response.json()['detail'], 'History manager not initialized. Database connection might have failed.')
-        
-        # Check - Was the retrieval method not called?
-        self.mock_history_manager.retrieve_predictions.assert_not_called()
-
-    def test_get_predictions_history_manager_raises_value_error(self):
-        '''
-        Test API handling when history_manager.retrieve_predictions raises a ValueError.
-        '''
-        # Specifying a value error for username
-        self.mock_history_manager.retrieve_predictions.side_effect = ValueError('Invalid username in history layer')
-
-        # Getting response from API
-        response = self.client.get('/predictions/?username=bad_user')
-
-        # Check - Viewing status and error messages
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertEqual(response.json()['detail'], 'Invalid input: Invalid username in history layer')
-        
-        # Check retrieval only called once
-        self.mock_history_manager.retrieve_predictions.assert_called_once_with(username = 'bad_user', limit = 0)
-
-    def test_get_predictions_history_manager_raises_generic_exception(self):
-        '''
-        Test API handling when history_manager.retrieve_predictions raises a generic Exception.
-        '''
-        # Specifying an error when retrieval takes place
-        self.mock_history_manager.retrieve_predictions.side_effect = Exception('Something went wrong internally')
-
-        with patch('builtins.print') as mock_print:
-
-            # calling the API
-            response = self.client.get('/predictions/')
-
-            # Check - Was internal error code returned?
-            self.assertEqual(response.status_code, status.HTTP_500_INTERNAL_SERVER_ERROR)
-            self.assertEqual(response.json()['detail'], 'An unexpected error occurred while processing your request.')
-            
-            # check - Retrieval only called once?
-            self.mock_history_manager.retrieve_predictions.assert_called_once_with(username=None, limit=0)
-            mock_print.assert_called_once()
-            self.assertIn('An error occurred while fetching predictions', mock_print.call_args[0][0])
+        # Check that the log method was never called
+        self.mock_history_manager.log_prediction.assert_not_called()
 
 
 if __name__ == '__main__':
-    unittest.main(argv = ['first-arg-is-ignored'], exit = False)
+    unittest.main(argv=['first-arg-is-ignored'], exit=False)

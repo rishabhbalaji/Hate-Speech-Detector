@@ -1,124 +1,129 @@
+# Import standard libraries
 import datetime
-from fastapi import APIRouter, HTTPException, Query, status
+
+# Import third-party libraries
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from typing import Optional, List
 from pydantic import BaseModel, Field
-from history.prediction import Prediction
-from history.predictions import Predictions
+
+# Import local application modules
 from history.history import History
-from utils.database import Database
+from history.predictions import Predictions
+from utils.api import get_current_user
+from utils.user import User
 
 class PredictionResponseModel(BaseModel):
     '''
-    Pydantic model for a single prediction record returned by the API.
+    Defines the data structure for a single prediction record when returned via the API.
+    This model ensures that the output is consistent, validated, and well-documented.
     '''
-    username : str = Field(..., example  = 'john_doe')
-    datetime : str = Field(..., example  = '2024-07-08T15:00:00') 
-    text     : str = Field(..., example  = 'This is some sample text.')
-    human    : bool = Field(..., example = True)
-    ai       : bool = Field(..., example = False)
-    score    : int = Field(..., example  = 0 )
+    # :Properties of the response
+    username          : str = Field(..., example  = 'john_doe')
+    datetime          : str = Field(..., example  = '2025-07-17T10:55:46.123Z')
+    text              : str = Field(..., example  = 'This is the text that was analyzed.')
+    human_prediction  : bool = Field(..., example = True)
+    ai_prediction     : bool = Field(..., example = False)
+    score             : int = Field(..., example  = 0)
+    human_explanation : str = Field(..., example  = 'I thought this was hateful because...')
+    ai_explanation    : str = Field(..., example  = 'The model identified these terms...')
+    probability       : float = Field(..., ge = 0, le = 1, example = 0.95)
 
-    class Config:
-        '''
-        Ensures that the date time is put
-        in an ISO fomat for use by front-end
-        '''
-        json_encoders = {
-            datetime.datetime: lambda dt: dt.isoformat()
-        }
-        populate_by_name = True
+class PredictionLogRequest(BaseModel):
+    '''
+    Defines the data structure for the request body when logging a new prediction.
+    '''
+    # Properties required to log a 
+    text              : str = Field(..., example  = 'This is the text that was analyzed.')
+    human_prediction  : bool = Field(..., example = True)
+    ai_prediction     : bool = Field(..., example = False)
+    human_explanation : str = Field(..., example  = 'I thought this was hateful because...')
+    ai_explanation    : str = Field(..., example  = 'The model identified these terms...')
+    probability       : float = Field(..., ge = 0, le = 1, example = 0.95)
 
-# API Router
-router = APIRouter(
-    prefix    = '/predictions',  
-    tags      = ['Predictions'],   
-    responses = {404: {'description': 'Not found'}},
-)
-# History manager
-# - This is global and will be used by the main
-#   file 
+
+# Create the API router for this module
+router = APIRouter()
+
+# Global variable - Store history manager
 history_manager: Optional[History] = None
-
 
 def set_history_manager(manager: History):
     '''
-    Set the history manager. It handles
-    the histry
+    Dependency injector to set the global history manager instance at application startup.
     '''
-    # Making the global manager a global variable
+    # Specifying history manager as global
     global history_manager
 
-    # Setting the manaer against the global variable
+    # Assigning the history manager
     history_manager = manager
 
-
-# API router
-@router.get(
-    '/',
-    response_model = List[PredictionResponseModel],
-    summary        = 'Retrieve historical predictions',
-    description    = 'Fetches a list of historical prediction records, optionally filtered by username and limited by count.'
-)
-async def get_predictions(
-
-    # .... Specifying that username is not required
-    #      This will allow us to get all the users
-    username: Optional[str] = Query(
-        None,
-        min_length  = 1,
-        max_length  = 50,
-        description = 'Optional: Filter predictions by username.',
-        example     = 'john_doe'
-    ),
-    # ... Specifying how many records we want to retrieve for
-    #     our history. It is capped at 100 for practical reasons
-    limit: int = Query(
-        0,
-        ge          = 0,
-        le          = 100,
-        description = 'Optional: Maximum number of predictions to retrieve (0 means no limit, max 100).',
-    )
-):
+def get_history_manager() -> History:
     '''
-    Retrieves historical prediction records from the database.
-
-    - username (str): Filter by a specific username.
-    - limit    (int): Maximum number of records to return (0 for all).
+    FastAPI dependency to get the current history manager instance.
+    Raises a 503 Service Unavailable error if the manager has not been initialized.
     '''
-    # Exception 1 - The history manager has not been set up
-    #               This means unable retrieve records 
+    # Check - Has history manager been set?
     if history_manager is None:
         raise HTTPException(
             status_code = status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail      = 'History manager not initialized. Database connection might have failed.'
-        )
-
-    # ... If we have a history, we can attempt to actually retrieve records
-    try:
-
-        # ... Passing limit and username
-        predictions_collection: Predictions = history_manager.retrieve_predictions(
-            username = username,
-            limit    = limit
-        )
-        # Using the get method to convert our list to a dictionary for responding
-        response_data = [
-            PredictionResponseModel(**p.get()) for p in predictions_collection
-        ]
-        # Returning our data
-        return response_data
-
-    # Exception - Anything going wrong because of value passed
-    except ValueError as e:
-        raise HTTPException(
-            status_code = status.HTTP_400_BAD_REQUEST,
-            detail      = f"Invalid input: {e}"
+            detail      = 'History manager not initialized.',
         )
     
-    # Unhandled eceptions
+    # Else, returning the history manager
+    return history_manager
+
+
+@router.get('/', response_model = List[PredictionResponseModel])
+async def get_predictions(
+    manager: History = Depends(get_history_manager),
+    current_user: User = Depends(get_current_user),
+    limit: int = Query(100, ge=0, le=1000, description='Max number of records to return.')):
+    '''
+    Retrieves historical prediction records for the currently authenticated user,
+    sorted from newest to oldest.
+    '''
+    try:
+        # Fetch predictions only for the logged-in user
+        predictions_collection = manager.retrieve_predictions(
+            username = current_user.get_username(),
+            limit    = limit
+        )
+
+        # Convert the internal Prediction objects to dictionaries for the response
+        return [p.get() for p in predictions_collection]
+    
+    # Else, something goes wrong that I need to address
     except Exception as e:
-        print(f"An error occurred while fetching predictions: {e}")
         raise HTTPException(
             status_code = status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail      = "An unexpected error occurred while processing your request."
+            detail      = f'An unexpected error occurred: {e}',
+        )
+
+@router.post('/', status_code=status.HTTP_201_CREATED)
+async def add_prediction(
+    request: PredictionLogRequest,
+    manager: History = Depends(get_history_manager),
+    current_user: User = Depends(get_current_user)):
+    '''
+    Logs a new prediction event to the authenticated user's history.
+    '''
+    try:
+        # Call the log_prediction method with data from the request and the user's token
+        inserted_id = manager.log_prediction(
+            username=current_user.get_username(),
+            text              = request.text,
+            human             = request.human_prediction,
+            ai                = request.ai_prediction,
+            human_explanation = request.human_explanation,
+            ai_explanation    = request.ai_explanation,
+            p                 = request.probability
+        )
+        # Return a success message with the ID of the new database record
+        return {'status': 'success', 'inserted_id': inserted_id}
+    
+    # Else, something goes wrong....
+    except Exception as e:
+        raise HTTPException(
+            status_code = status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail      = f'Failed to log prediction: {e}',
         )
