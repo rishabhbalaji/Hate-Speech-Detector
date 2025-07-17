@@ -6,7 +6,7 @@ import os
 from dotenv import load_dotenv
 
 # Importing the shared database connection class
-from .database import Database
+from utils.database import Database
 
 class PredictionLogger:
     '''

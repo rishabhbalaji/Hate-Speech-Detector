@@ -14,6 +14,8 @@ from utils.iam import IAM
 from utils.api import router as iam_router, get_iam
 from history.history import History
 from history.api import router as history_router, set_history_manager
+from quiz.api import router as quiz_router
+from quiz.api import set_quiz_dependencies
 
 # Model API impors
 from models.sklearn_model import SklearnModel
@@ -67,6 +69,10 @@ async def lifespan(app: FastAPI):
         db_connection_string = db_string_template.replace('<db_password>', db_password)
         db_connection        = Database(connection_string = db_connection_string, db_name = os.getenv('DB_NAME', 'Hate_App'))
         print('Database connection established.')
+
+        # Injecting quiz dependence to access database
+        set_quiz_dependencies(db=db_connection)
+        print('Quiz dependencies set.')
 
         # Connecting the AIM and history object
         iam_instance             = IAM(db=db_connection)
@@ -139,7 +145,7 @@ app = FastAPI(
 # CORS Configuration
 app.add_middleware(
     CORSMiddleware,
-    allow_origins     = ['http://localhost:5173'],
+    allow_origins     = ['http://localhost:5173', 'null', 'http://127.0.0.1:5500'],
     allow_credentials = True,
     allow_methods     = ["*"],
     allow_headers     = ["*"],
@@ -167,4 +173,17 @@ app.include_router(
     gemini_router,
     prefix = '/gemini',
     tags   = ['Gemini Model']
+)
+# Adding the quiz router
+app.include_router(
+    quiz_router,
+    prefix = '/quiz',
+    tags   = ['Quiz']
+)
+# Adding the history router
+app.include_router(
+    history_router,
+    prefix = '/history',
+    tags   = ['Predictions History'],
+
 )

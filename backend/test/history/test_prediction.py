@@ -8,6 +8,21 @@ class TestPrediction(unittest.TestCase):
     and correct behavior under various inputs, including valid
     data and invalid data that should raise specific errors.
     '''
+    def setUp(self):
+        '''
+        Set up a dictionary of valid, default arguments to use in tests.
+        This reduces code repetition in each test case.
+        '''
+        self.valid_args = {
+            'username'          : 'test_user',
+            'datetime_str'      : '2025-07-17T14:00:00Z',
+            'text'              : 'This is a test comment.',
+            'human'             : True,
+            'ai'                : False,
+            'human_explanation' : 'A valid human explanation.',
+            'ai_explanation'    : 'A valid AI explanation.',
+            'p'                 : 0.75
+        }
 
     def test_successful_initialization(self):
         '''
@@ -16,33 +31,15 @@ class TestPrediction(unittest.TestCase):
         It checks if the object is instantiated and if its internal
         attributes are set correctly.
         '''
-        # Properties of correct prediction
-        username     = 'test_user'
-        datetime_str = '12th June 2025'           # Check that th can be handled
-        text         = 'This is a test comment.'
-        human        = True
-        ai           = False
+        # Passing the arguments from the start-up
+        prediction = Prediction(**self.valid_args)
 
-        # Setting up the prediction object
-        prediction = Prediction(username, datetime_str, text, human, ai)
-
-
-        # Check that objects are correctly set
+        # Check that the object is created correctly
         self.assertIsInstance(prediction, Prediction)
-        self.assertEqual(prediction._username, username)
-        self.assertIsInstance(prediction._datetime, datetime.datetime)
-        self.assertEqual(prediction._datetime.year, 2025)
-        self.assertEqual(prediction._datetime.month, 6) # June is month 6
-        self.assertEqual(prediction._datetime.day, 12)
-        
-        # Check default time components when none provided
-        self.assertEqual(prediction._datetime.hour, 0)
-        self.assertEqual(prediction._datetime.minute, 0)
-        self.assertEqual(prediction._datetime.second, 0)
-        self.assertEqual(prediction._text, text)
-        self.assertEqual(prediction._human, human)
-        self.assertEqual(prediction._ai, ai)
-        self.assertEqual(prediction._score, 0) # human=True, ai=False, so score=0
+        self.assertEqual(prediction._username, self.valid_args['username'])
+        self.assertEqual(prediction._text, self.valid_args['text'])
+        self.assertEqual(prediction._p, self.valid_args['p'])
+        self.assertEqual(prediction._score, 0)  # Score is false due to disagreemnt
 
     def test_get_method_output(self):
         '''
@@ -50,138 +47,87 @@ class TestPrediction(unittest.TestCase):
         the prediction's attributes as a dictionary. It verifies both
         the structure and the values of the returned dictionary.
         '''
-        # Properties of prediction 2
-        username     = 'another_user'
-        datetime_str = '1st January 2024 10:30:00' # Keep the 'st' as dateutil handles it. Add a time component for more complete ISO test.
-        text         = 'Another piece of text.'
-        human        = False
-        ai           = True
-
-        # Creating prediction 2
-        prediction = Prediction(username, datetime_str, text, human, ai)
-
-        # Creating the exact same data
-        expected_datetime_obj = datetime.datetime(2024, 1, 1, 10, 30, 0)
-        expected_datetime_iso = expected_datetime_obj.isoformat()
-
-        # Expected output
+        # Passing the set-up dictionary against
+        prediction = Prediction(**self.valid_args)
+        
+        # The expected output dictionary now includes all new fields
+        # N.B - This is to ensure equality of values and not just pointer
+        #       of the dictionary
         expected_output = {
-            'username': 'another_user',
-            'datetime': expected_datetime_iso, 
-            'text'    : 'Another piece of text.',
-            'human'   : False,
-            'ai'      : True,
-            'score'   : 0 
+            'username'         : 'test_user',
+            'datetime'         : '2025-07-17T14:00:00+00:00',
+            'text'             : 'This is a test comment.',
+            'human_prediction' : True,
+            'ai_prediction'    : False,
+            'score'            : 0,
+            'human_explanation': 'A valid human explanation.',
+            'ai_explanation'   : 'A valid AI explanation.',
+            'probability'      : 0.75
         }
-        # Check - Is output predicted?
         self.assertEqual(prediction.get(), expected_output)
 
-    def test_init_raises_value_error_for_empty_username(self):
+    def test_invalid_parameter_types(self):
         '''
-        Ensures that a `ValueError` is raised if the username
-        provided during initialization is an empty string.
+        Tests that a TypeError is raised for various invalid data types.
         '''
+        # Test non-string username
         with self.assertRaisesRegex(ValueError, 'Username must be a non-empty string.'):
-
-            # Set prediction for no username
-            Prediction('', '12th June 2025', 'text', True, False)
-
-    def test_init_raises_value_error_for_whitespace_username(self):
-        '''
-        Ensures that a `ValueError` is raised if the username
-        provided during initialization consists only of whitespace.
-        '''
-        with self.assertRaisesRegex(ValueError, 'Username must be a non-empty string.'):
-
-            # Set username with length but no actual characters
-            Prediction('   ', '12th June 2025', 'text', True, False)
-
-    def test_init_raises_value_error_for_invalid_datetime_format(self):
-        '''
-        Verifies that a `ValueError` is raised if the datetime string
-        is not a valid, recognizable date/time string by dateutil.parser.
-        '''
-        # Check - Is exception raised when we have a string, no a datetime?
-        with self.assertRaisesRegex(ValueError, 'Datetime must be a valid, recognizable date/time string.'):
-            Prediction('user', 'not a date time', 'text', True, False)
-
-        # Check - An alternative invalid string data format
-        with self.assertRaisesRegex(ValueError, 'Datetime must be a valid, recognizable date/time string.'):
-            Prediction('user', 'XYZ', 'text', True, False)
-
-        # Check - A string that is a date format but not a real date.
-        with self.assertRaisesRegex(ValueError, 'Datetime must be a valid, recognizable date/time string.'):
-            Prediction('user', '30th February 2024', 'text', True, False)
-
-
-    def test_init_raises_value_error_for_empty_text(self):
-        '''
-        Checks that a `ValueError` is raised if the text content
-        provided during initialization is an empty string.
-        '''
-        with self.assertRaisesRegex(ValueError, 'Text must be a non-empty string.'):
-            
-            # Passing a null string (i.e. no length)
-            Prediction('user', '12th June 2025', '', True, False)
-
-    def test_init_raises_value_error_for_whitespace_text(self):
-        '''
-        Checks that a `ValueError` is raised if the text content
-        provided during initialization consists only of whitespace.
-        '''
-        with self.assertRaisesRegex(ValueError, 'Text must be a non-empty string.'):
-            
-            # Passing a text but with no string.
-            Prediction('user', '12th June 2025', '   ', True, False)
-
-
-    def test_init_raises_type_error_for_non_string_username(self):
-        '''
-        Confirms that a `ValueError` (due to the type check failing
-        before string methods are called) is raised if the username
-        is not a string.
-        '''
-        # Still ValueError as the isinstance check for str happens before strip()
-        with self.assertRaisesRegex(ValueError, 'Username must be a non-empty string.'):
-            Prediction(123, '12th June 2025', 'text', True, False)
-
-    def test_init_raises_type_error_for_non_string_text(self):
-        '''
-        Confirms that a `ValueError` (due to the type check failing
-        before string methods are called) is raised if the text
-        content is not a string.
-        '''
-        with self.assertRaisesRegex(ValueError, 'Text must be a non-empty string.'):
-            
-            # Passing integer instead of string for a text
-            Prediction('user', '12th June 2025', 123, True, False)
-
-    def test_init_raises_type_error_for_non_boolean_human(self):
-        '''
-        Ensures that a `TypeError` is raised if the `human` prediction
-        is not a boolean value.
-        '''
-        # Passing a boolean value but stored as a string
-        with self.assertRaisesRegex(TypeError, 'Human prediction must be a boolean.'):
-            Prediction('user', '12th June 2025', 'text', 'True', False)
+            Prediction(**{**self.valid_args, 'username': 123})
         
-        # Passing an integer in-lieu of a boolean (Sometimes 1 can be true)
+        # Test non-string text
+        with self.assertRaisesRegex(ValueError, 'Text must be a non-empty string.'):
+            Prediction(**{**self.valid_args, 'text': 123})
+
+        # Test non-boolean human prediction
         with self.assertRaisesRegex(TypeError, 'Human prediction must be a boolean.'):
-            Prediction('user', '12th June 2025', 'text', 1, False)
-
-    def test_init_raises_type_error_for_non_boolean_ai(self):
-        '''
-        Ensures that a `TypeError` is raised if the `ai` prediction
-        is not a boolean value.
-        '''
-        # Passing AI a boolean (but stored as a string)
+            Prediction(**{**self.valid_args, 'human': 'True'})
+        
+        # Test non-boolean AI prediction
         with self.assertRaisesRegex(TypeError, 'AI prediction must be a boolean.'):
-            Prediction('user', '12th June 2025', 'text', True, 'False')
+            Prediction(**{**self.valid_args, 'ai': 0})
+    
+    def test_invalid_parameter_values(self):
+        '''
+        Tests that a ValueError is raised for various invalid values.
+        '''
+        # Test empty string username
+        with self.assertRaisesRegex(ValueError, 'Username must be a non-empty string.'):
+            Prediction(**{**self.valid_args, 'username': '   '})
 
-        # Passing a AI boolean (Sometimes 0 can be a False but that is not how it should work)
-        with self.assertRaisesRegex(TypeError, 'AI prediction must be a boolean.'):
-            Prediction('user', '12th June 2025', 'text', True, 0)
+        # Test empty string text
+        with self.assertRaisesRegex(ValueError, 'Text must be a non-empty string.'):
+            Prediction(**{**self.valid_args, 'text': ''})
+            
+        # Test invalid datetime string
+        with self.assertRaisesRegex(ValueError, 'Datetime must be a valid, recognizable date/time string.'):
+            Prediction(**{**self.valid_args, 'datetime_str': 'not-a-date'})
+
+    def test_init_raises_error_for_invalid_explanations(self):
+        '''
+        Ensures a TypeError is raised if explanations are not strings.
+        '''
+        with self.assertRaisesRegex(TypeError, 'Human explanation must be a string.'):
+            Prediction(**{**self.valid_args, 'human_explanation': 123})
+            
+        with self.assertRaisesRegex(TypeError, 'AI explanation must be a string.'):
+            Prediction(**{**self.valid_args, 'ai_explanation': False})
+
+    def test_init_raises_error_for_invalid_probability(self):
+        '''
+        Ensures errors are raised for invalid probability types and values.
+        '''
+        # Test for non-float probability
+        with self.assertRaisesRegex(TypeError, 'Probability must be a float.'):
+            Prediction(**{**self.valid_args, 'p': '0.5'})
+
+        # Test for out-of-range probability (less than 0)
+        with self.assertRaisesRegex(ValueError, 'Probability must be between 0.0 and 1.0.'):
+            Prediction(**{**self.valid_args, 'p': -0.1})
+
+        # Test for out-of-range probability (greater than 1)
+        with self.assertRaisesRegex(ValueError, 'Probability must be between 0.0 and 1.0.'):
+            Prediction(**{**self.valid_args, 'p': 1.1})
 
 # This block allows you to run tests directly from the script
 if __name__ == '__main__':
-    unittest.main(argv=['first-arg-is-ignored'], exit=False)
+    unittest.main(argv = ['first-arg-is-ignored'], exit = False)

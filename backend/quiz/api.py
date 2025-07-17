@@ -8,10 +8,7 @@ from quiz.game import Game
 from utils.database import Database 
 
 # Quiz end points
-router = APIRouter(
-    prefix = '/quiz',  
-    tags   = ['Quiz Game'], 
-)
+router = APIRouter() 
 
 # Global Game instance - Handled here
 _current_game     : Optional[Game]     = None
@@ -119,7 +116,7 @@ async def start_game(config: GameConfig) -> None:
         #     storing as a game
         _current_game = Game(
             db         = _db_instance,
-            collection = 'quiz_questions',
+            collection = 'questions',
             hardness   = config.hardness,
             questions  = config.num_questions,
             username   = config.username

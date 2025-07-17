@@ -83,7 +83,8 @@ def get_model_dependency(model_name: str) -> callable:
 
 ############################################################
 #         Model 1 - HuggingFaceGenerative                  #
-#             (hf_generative.py)                           #
+#             (hf_generati
+# ve.py)                           #
 ############################################################
 
 # Router for the HF API
