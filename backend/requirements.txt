@@ -1,0 +1,17 @@
+emoji==2.14.1
+fastapi==0.116.1
+joblib==1.5.1
+langdetect==1.0.9
+nltk==3.9.1
+numpy==2.3.1
+protobuf==6.31.1
+pydantic==2.11.7
+pymongo==4.13.2
+pytest==8.4.1
+python-dotenv==1.1.1
+python_bcrypt==0.3.2
+python_dateutil==2.9.0.post0
+python_iso639==2025.2.18
+scikit_learn==1.7.0
+torch==2.7.1
+transformers==4.53.2
