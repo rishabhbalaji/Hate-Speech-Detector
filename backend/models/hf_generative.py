@@ -5,8 +5,11 @@ import os
 
 # Core functioality
 # - I am going to use Hugging Face to achieve the core of what I need
-from transformers import pipeline, AutoTokenizer, AutoModelForSequenceClassification, AutoModelForCausalLM
-
+from transformers import (
+    pipeline, 
+    AutoTokenizer, 
+    AutoModelForCausalLM
+)
 # PyTorch - classification
 import torch
 
@@ -17,10 +20,10 @@ class HuggingFaceGenerative(BaseModel):
     to classify hate speech and provide contextual explanations.
     '''
     def __init__(self, 
-                 model_name: str = 'Hate-speech-CNERG/bert-base-uncased-hatexplain', 
-                 generative_model_name: str = "distilgpt2",
-                 use_local_models: bool = True,
-                 local_models_dir: str = "../models_state"):
+                model_name: str             = 'facebook/roberta-hate-speech-dynabench-r4-target', 
+                 generative_model_name: str = 'EleutherAI/gpt-neo-125M',
+                 use_local_models: bool     = True,
+                 local_models_dir: str      = '../models_state'):
         '''
         Initializes the HuggingFaceGenerative model.
 
@@ -98,8 +101,8 @@ class HuggingFaceGenerative(BaseModel):
         # Establishing the classifier pipeline
         try:
             self.classifier_pipeline = pipeline('text-classification', 
-                                              model=classifier_path, 
-                                              return_all_scores=True)
+                                              model = classifier_path, 
+                                              return_all_scores = True)
             print(f"Successfully loaded classifier from: {classifier_path}")
 
         # Broadingly catching exceptions from looading the model
@@ -109,45 +112,27 @@ class HuggingFaceGenerative(BaseModel):
         
         # Attempting to load the generative model
         try:
-            # Load tokenizer
+
+            # Retrieving tokenizer and model
             self.tokenizer = AutoTokenizer.from_pretrained(generative_path)
+            model = AutoModelForCausalLM.from_pretrained(generative_path) # <-- SIMPLIFIED
             
-            # Add pad token if it doesn't exist (common issue with GPT models)
+            # Check - Has padding token been specified?
             if self.tokenizer.pad_token is None:
                 self.tokenizer.pad_token = self.tokenizer.eos_token
 
-            # Load the model
-            if self.use_local_models and os.path.exists(generative_path):
-                # Load from local path
-                model = AutoModelForCausalLM.from_pretrained(
-                    generative_path,
-                    torch_dtype=torch.bfloat16 if torch.cuda.is_available() else torch.float32,
-                    low_cpu_mem_usage=True
-                )
-                
-                # Create pipeline with local model
-                self.generative_pipeline = pipeline(
-                    "text-generation",
-                    model=model,
-                    tokenizer=self.tokenizer,
-                    torch_dtype=torch.bfloat16 if torch.cuda.is_available() else torch.float32
-                )
-            else:
-                # Load from HuggingFace Hub
-                self.generative_pipeline = pipeline(
-                    "text-generation",
-                    model=generative_path,
-                    tokenizer=self.tokenizer,
-                    torch_dtype=torch.bfloat16 if torch.cuda.is_available() else torch.float32
-                )
-            
+            # Creating pipeline to preprocess / predict
+            self.generative_pipeline = pipeline(
+                'text-generation',
+                model     = model,
+                tokenizer = self.tokenizer
+            )
             print(f"Successfully loaded generative model from: {generative_path}")
-
+        
+        # Catching exception 
+        # - Defaulting pipeline to none
         except Exception as e:
-            print(f"Warning: Could not load generative model {generative_path} due to {e}. "
-                  "Contextual explanations will be limited or unavailable. "
-                  "Consider using a smaller generative model or ensuring sufficient resources.")
-            
+            print(f"Warning: Could not load generative model {generative_path} due to {e}.")
             self.generative_pipeline = None
 
     def preprocess(self, text: str) -> str:
@@ -178,40 +163,36 @@ class HuggingFaceGenerative(BaseModel):
         Return:
         - (float) : Probability of being hate speech (0.0 to 1.0).
         '''
-        # Check - Has the classifier been set
+        # Check - Has the pipeline actually been set?
         if self.classifier_pipeline is None:
-            raise RuntimeError('Classification model not loaded. Call load() or initialize the class correctly.')
+            raise RuntimeError('Classification model not loaded.')
 
-        # The classifier pipeline returns a list of dictionaries, one for each label.
+        # Passing text to the classifier
         results = self.classifier_pipeline(preprocessed_input)
-        
-        # Setting the hate scores
+
+        # Defaulting hate score to 0
         hate_score = 0.0
 
-        # Check - Do we have a list of results
+        # RoBERTa model returns labels 'hate' and 'nothate'.
         if results and isinstance(results[0], list): 
+
+            # Iterating through the most likely label
             for label_info in results[0]:
-                # Check for various possible label formats
-                label = label_info['label'].upper()
-                if label in ['HATE', 'HATEFUL', 'OFFENSIVE', '1']:
+
+                # Lowering our label
+                label = label_info['label'].lower() # Use lower() for consistency
+                
+                # Check - Is this hate?
+                #         If so, we use its score
+                if label == 'hate':
                     hate_score = label_info['score']
-                    break
-                elif label in ['NOT HATE', 'NON-HATEFUL', 'NOT OFFENSIVE', '0']:
-                    hate_score = 1 - label_info['score']
                     break
 
-        # Check - Has our pipeline actually returned a dictionary
-        elif results and isinstance(results[0], dict): 
-             for label_info in results:
-                label = label_info['label'].upper()
-                if label in ['HATE', 'HATEFUL', 'OFFENSIVE', '1']:
-                    hate_score = label_info['score']
-                    break
-                elif label in ['NOT HATE', 'NON-HATEFUL', 'NOT OFFENSIVE', '0']:
+                # Else, we need to subtract from one 
+                elif label == 'nothate':
                     hate_score = 1 - label_info['score']
                     break
         
-        # Returning our scores
         return float(hate_score)
 
     def predict_text(self, preprocessed_input: str) -> str:
@@ -224,61 +205,45 @@ class HuggingFaceGenerative(BaseModel):
         Return:
         - (str) : A contextual explanation about whether it is hate speech and why.
         '''
-        # Re-use the predict method to get the hate speech probability
+        # Extracting the hate score
         hate_score = self.predict(preprocessed_input)
-        
-        # Determining if hate speech
+
+        # Determining if hate has been detected using probability
         is_hate_speech = hate_score > 0.5 
 
-        # Text to store the results
+        # Starting the expression
         explanation = ''
 
-        # Check - Has generative pipeline been stored?
+        # Check - Has the pipeline been set?
         if self.generative_pipeline:
-
-            # Craft a prompt for the generative model
-            if is_hate_speech:
-                prompt = (
-                    f"The following text has been classified as hate speech with a probability of {hate_score:.2f}. "
-                    f"Please explain why this text might be considered hate speech and what elements contribute to this classification:\n\n"
-                    f"Text: \"{preprocessed_input}\"\n\nExplanation:"
-                )
-            else:
-                prompt = (
-                    f"The following text has been classified as NOT hate speech with a probability of {1-hate_score:.2f}. "
-                    f"Please explain why this text is unlikely to be considered hate speech, or if there are any subtle elements that could be misinterpreted:\n\n"
-                    f"Text: \"{preprocessed_input}\"\n\nExplanation:"
-                )
             
-            # Attempting to retrieve the output
+            # Formatting the prompt
+            prompt = (
+                f"The following text has been classified as {'HATE SPEECH' if is_hate_speech else 'NOT HATE SPEECH'}. "
+                f"Please provide a brief explanation for this classification.\n\n"
+                f"Text: \"{preprocessed_input}\"\n\nExplanation:"
+            )
+            # Checking - Can we generate a response
             try:
                 generated_output = self.generative_pipeline(
                     prompt,
-                    max_new_tokens       = 150,
-                    num_return_sequences = 1,
-                    do_sample            = True,
-                    temperature          = 0.7,
-                    top_k                = 50,
-                    top_p                = 0.95,
-                    pad_token_id         = self.tokenizer.eos_token_id
+                    max_new_tokens       = 100,
+                    num_return_sequences = 1
                 )
-                # Check - Have we had the  got the expected output?
-                if generated_output and generated_output[0] and 'generated_text' in generated_output[0]:
+                # Check - Have we got the output
+                if generated_output and 'generated_text' in generated_output[0]:
                     full_text = generated_output[0]['generated_text']
                     explanation = full_text.replace(prompt, "").strip()
-                
-                # Handling unable to generate prompt
-                else:
-                    explanation = "Could not generate a detailed explanation."
-
-            # Catching errors in generation
+            
+            # Reporting the exception in the error
             except Exception as e:
-                explanation = f"Error generating explanation: {e}. Ensure the generative model is loaded correctly and resources are sufficient."
+                explanation = f"Error during explanation generation: {e}."
         
+        # If pipeline is not loaded 
         else:
-            explanation = "Generative model not loaded, unable to provide contextual explanation."
+            explanation = "Generative model not loaded."
 
-        # Formatting the output
+        # Creating the classification
         classification_label = "Hate Speech" if is_hate_speech else "NOT Hate Speech"
         return f"Prediction: {classification_label} (Probability: {hate_score:.4f})\nContextual Explanation: {explanation}"
 
