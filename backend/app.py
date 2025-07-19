@@ -16,6 +16,8 @@ from history.history import History
 from history.api import router as history_router, set_history_manager
 from quiz.api import router as quiz_router
 from quiz.api import set_quiz_dependencies
+from points.leaderboard import Leaderboard
+from points.api import router as scores_router, get_leaderboard_service
 
 # Model API impors
 from models.sklearn_model import SklearnModel
@@ -30,6 +32,7 @@ from models.api import (
 db_connection               : Optional[Database]              = None
 iam_instance                : Optional[IAM]                   = None
 history_manager_instance    : Optional[History]               = None
+leaderboard_service         : Optional[Leaderboard]           = None
 
 
 # Application start-up
@@ -71,8 +74,12 @@ async def lifespan(app: FastAPI):
         print('Database connection established.')
 
         # Injecting quiz dependence to access database
-        set_quiz_dependencies(db=db_connection)
+        set_quiz_dependencies(db = db_connection)
         print('Quiz dependencies set.')
+
+        # Initialize the Leaderboard service
+        leaderboard_service = Leaderboard(db_connection = db_connection)
+        print('Leaderboard service initialized.')
 
         # Connecting the AIM and history object
         iam_instance             = IAM(db=db_connection)
@@ -102,6 +109,9 @@ async def lifespan(app: FastAPI):
         gemini_model = GeminiHateSpeechModel(name='gemini-1.5-flash', api_key=gemini_api_key)
         load_model('gemini', gemini_model) # Use the generic loader
         print(f"Gemini model '{gemini_model.name}' initialized and injected.")
+
+        # Overriding leaderboard dependency
+        app.dependency_overrides[get_leaderboard_service] = lambda: leaderboard_service
         
         # Inection IAM instance
         set_history_manager(history_manager_instance)
@@ -186,4 +196,10 @@ app.include_router(
     prefix = '/history',
     tags   = ['Predictions History'],
 
+)
+# Adding the scores and leaderboard router
+app.include_router(
+    scores_router,
+    prefix = '/scores',
+    tags   = ['Scores & Leaderboard']
 )
