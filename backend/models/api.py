@@ -5,6 +5,7 @@ from typing import Optional, Dict
 from models.hf_generative import HuggingFaceGenerative
 from models.sklearn_model import SklearnModel
 from models.gemini_generative import GeminiHateSpeechModel
+from models.ollama_generative import OllamaModel
 
 ############################################################
 #                   Shared Requests                        #
@@ -232,4 +233,51 @@ async def predict_gemini(
         raise HTTPException(
             status_code = status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail      = f"An error occurred during Gemini prediction: {str(e)}"
+        )
+    
+############################################################
+#           Model 4 - OllamaModel (Self-Hosted)            #
+#              (ollama_generative.py)                      #
+############################################################
+
+# Create a router for the Ollama Model
+ollama_router = APIRouter()
+
+@ollama_router.post('/predict', response_model=PredictionResponse,
+    summary='Predict hate speech with self-hosted Ollama model')
+async def predict_ollama(
+    request: PredictionRequest,
+    model: OllamaModel = Depends(get_model_dependency('ollama'))) -> PredictionResponse:
+    '''
+    Makes a prediction with the self-hosted Ollama Model.
+
+    Input args:
+    - request (PredictionRequest): Standardised request with text attribute.
+    - model (OllamaModel)      : Self-hosted Ollama LLM.
+    '''
+    # Handle the prediction inside a try/except block.
+    try:
+        # Extract the text from the request.
+        input_text = request.text
+
+        # Preprocess the text into the JSON payload for the Ollama API.
+        payload = model.preprocess(input_text)
+
+        # Needs to be performed in async fashion
+        probability = await model.predict(payload)
+        explanation = await model.predict_text(payload)
+
+        # Return the structured response.
+        return PredictionResponse(
+            is_hate_speech          = (probability > 0.5),
+            hate_speech_probability = probability,
+            explanation             = explanation,
+            input_text              = input_text
+        )
+
+    # Handle any exceptions during the prediction.
+    except Exception as e:
+        raise HTTPException(
+            status_code = status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail      = f"An error occurred during Ollama prediction: {str(e)}"
         )

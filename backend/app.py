@@ -23,9 +23,11 @@ from points.api import router as scores_router, get_leaderboard_service
 from models.sklearn_model import SklearnModel
 from models.hf_generative import HuggingFaceGenerative
 from models.gemini_generative import GeminiHateSpeechModel
+from models.ollama_generative import OllamaModel
 from models.api import (
     load_model, hf_generative_router,
-    sklearn_router, gemini_router
+    sklearn_router, gemini_router,
+    ollama_router
 )
 
 # Globa variables
@@ -110,6 +112,14 @@ async def lifespan(app: FastAPI):
         load_model('gemini', gemini_model) # Use the generic loader
         print(f"Gemini model '{gemini_model.name}' initialized and injected.")
 
+        # Model 4: Ollama Model
+        ollama_api_url = os.getenv('OLLAMA_API_URL')
+        if not ollama_api_url:
+            raise ValueError("OLLAMA_API_URL not found in credentials.env")
+        ollama_model = OllamaModel(name = 'ollama-llama3', api_url = ollama_api_url)
+        load_model('ollama', ollama_model)
+        print(f"Ollama model '{ollama_model.name}' initialized and injected.")
+
         # Overriding leaderboard dependency
         app.dependency_overrides[get_leaderboard_service] = lambda: leaderboard_service
         
@@ -183,6 +193,12 @@ app.include_router(
     gemini_router,
     prefix = '/gemini',
     tags   = ['Gemini Model']
+)
+# Adding the Ollama model router
+app.include_router(
+    ollama_router,
+    prefix = '/ollama',
+    tags   = ['Ollama Model']
 )
 # Adding the quiz router
 app.include_router(
