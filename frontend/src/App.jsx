@@ -3,7 +3,8 @@ import { Routes, Route } from 'react-router-dom';
 import LoginPage from './pages/LoginPage';
 import StudentDashboard from './pages/StudentDashboard';
 import HateSpeechIdentifier from './pages/HateSpeechIdentifier';
-import GamifiedQuiz from './pages/GamifiedQuiz'; // <--- NEW IMPORT
+import GamifiedQuiz from './pages/GamifiedQuiz';
+import TeacherDashboard from './pages/TeacherDashboard'; // <--- NEW IMPORT
 import './App.css';
 
 function App() {
@@ -154,7 +155,8 @@ function App() {
                 <Route path="/" element={<LoginPage />} />
                 <Route path="/dashboard" element={<StudentDashboard />} />
                 <Route path="/hate-speech-identifier" element={<HateSpeechIdentifier />} />
-                <Route path="/gamified-quiz" element={<GamifiedQuiz />} /> {/* <--- NEW ROUTE */}
+                <Route path="/gamified-quiz" element={<GamifiedQuiz />} />
+                <Route path="/teacher-dashboard" element={<TeacherDashboard />} /> {/* <--- NEW ROUTE */}
             </Routes>
         </div>
     );
