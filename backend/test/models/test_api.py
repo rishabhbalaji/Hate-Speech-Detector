@@ -12,7 +12,10 @@ from models.api import (
     predict_sklearn,
     predict_gemini,
     predict_ollama,
-    _loaded_models # Import for cleanup
+    _loaded_models,
+    FeedbackRequest,
+    FeedbackResponse,
+    generate_feedback
 )
 
 ############################################################
@@ -354,6 +357,107 @@ class TestOllamaAPI(unittest.IsolatedAsyncioTestCase):
         # Check: Is this error code 500
         self.assertEqual(ctx.exception.status_code, status.HTTP_500_INTERNAL_SERVER_ERROR)
         self.assertIn('Ollama prediction failed', ctx.exception.detail)
+
+############################################################
+#         Tests for Service 1 - FeedbackGenerator          #
+############################################################
+
+class TestFeedbackAPI(unittest.IsolatedAsyncioTestCase):
+    '''
+    Test suite for the FeedbackGenerator API endpoint.
+    '''
+    def tearDown(self):
+        '''
+        Ensures the model registry is cleared after each test.
+        '''
+        # Clearing the list of models
+        _loaded_models.clear()
+
+    def test_get_model_not_loaded(self):
+        '''
+        Tests that the dependency raises a 503 if the 'feedback' model isn't loaded.
+        '''
+        # Get the dependency function for the 'feedback' model
+        dependency_func = get_model_dependency('feedback')
+
+        # Check that an exception is raised when the model is not found
+        with self.assertRaises(HTTPException) as ctx:
+            dependency_func()
+        
+        # Verify the status code is 503 Service Unavailable
+        self.assertEqual(ctx.exception.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+
+    def test_load_and_get_model(self):
+        '''
+        Tests that the feedback model can be loaded and then retrieved successfully.
+        '''
+        # Create a mock feedback generator model
+        mock_model = MagicMock()
+        load_model('feedback', mock_model)
+        
+        # Retrieve the model using the dependency
+        retrieved_model = get_model_dependency('feedback')()
+        
+        # Check that the retrieved model is the same one we loaded
+        self.assertIs(retrieved_model, mock_model)
+
+    async def test_generate_feedback_success(self):
+        '''
+        Tests a successful feedback generation request.
+        '''
+        # Create a mock model and configure its 'generate' method
+        mock_model = MagicMock()
+        mock_model.generate.return_value = 'This is excellent and helpful feedback.'
+        load_model('feedback', mock_model)
+        
+        # Create a request payload using the FeedbackRequest model
+        request = FeedbackRequest(
+            student_prediction=True,
+            student_explanation='The student gave a correct reason.',
+            ai_prediction=True,
+            ai_explanation='The AI confirmed the reason.'
+        )
+        
+        # Call the endpoint function directly with the request and mock model
+        response = await generate_feedback(request=request, model=mock_model)
+
+        # Assert that the response contains the correct feedback text
+        self.assertEqual(response.feedback_text, 'This is excellent and helpful feedback.')
+        
+        # Assert that the model's generate method was called once with the correct arguments
+        mock_model.generate.assert_called_once_with(
+            student_prediction=True,
+            student_explanation='The student gave a correct reason.',
+            ai_prediction=True,
+            ai_explanation='The AI confirmed the reason.'
+        )
+
+    async def test_generate_feedback_internal_error(self):
+        '''
+        Tests that a 500 error is raised if the feedback model fails internally.
+        '''
+        # Create a mock model and configure it to raise an exception
+        mock_model = MagicMock()
+        mock_model.generate.side_effect = Exception('LLM generation failed')
+        load_model('feedback', mock_model)
+        
+        # Create the request payload
+        request = FeedbackRequest(
+            student_prediction=False,
+            student_explanation='any reason',
+            ai_prediction=True,
+            ai_explanation='any reason'
+        )
+        
+        # Check that calling the endpoint raises an HTTPException
+        with self.assertRaises(HTTPException) as ctx:
+            await generate_feedback(request=request, model=mock_model)
+        
+        # Verify the status code is 500 Internal Server Error
+        self.assertEqual(ctx.exception.status_code, status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
+        # Verify the exception detail contains the original error message
+        self.assertIn('LLM generation failed', ctx.exception.detail)
 
 # This allows running the tests from the command line
 if __name__ == '__main__':

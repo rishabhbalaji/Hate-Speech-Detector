@@ -6,6 +6,7 @@ from models.hf_generative import HuggingFaceGenerative
 from models.sklearn_model import SklearnModel
 from models.gemini_generative import GeminiHateSpeechModel
 from models.ollama_generative import OllamaModel
+from models.gemini_feedback import FeedbackGenerator
 
 ############################################################
 #                   Shared Requests                        #
@@ -31,6 +32,23 @@ class PredictionResponse(BaseModel):
     hate_speech_probability: float = Field(..., ge=0, le=1)
     explanation            : str
     input_text             : str
+
+class FeedbackRequest(BaseModel):
+    '''
+    Defines the data needed to generate feedback.
+    '''
+    # Properties of the feedback that is sent to the model
+    student_prediction  : bool = Field(..., example = True)
+    student_explanation : str  = Field(..., example = 'The text uses dehumanizing language.')
+    ai_prediction       : bool = Field(..., example = True)
+    ai_explanation      : str  = Field(..., example = 'The model identified dehumanizing slurs.')
+
+class FeedbackResponse(BaseModel):
+    '''
+    Defines the structure of the returned feedback.
+    '''
+    # The feedback is a single field
+    feedback_text: str = Field(..., example = 'That\'s great thinking! You correctly noted the dehumanizing language...')
 
 ############################################################
 #                Shared Model Load                         #
@@ -280,4 +298,46 @@ async def predict_ollama(
         raise HTTPException(
             status_code = status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail      = f"An error occurred during Ollama prediction: {str(e)}"
+        )
+    
+############################################################
+#         Service 1 - FeedbackGenerator                    #
+############################################################
+
+# Creating the router for the feedback
+feedback_router = APIRouter()
+
+@feedback_router.post('/generate', response_model = FeedbackResponse,
+    summary='Generate pedagogical feedback for a student')
+async def generate_feedback(
+    request: FeedbackRequest, 
+    model: FeedbackGenerator = Depends(get_model_dependency('feedback'))) -> FeedbackResponse:
+    '''
+    Takes student and AI predictions/explanations and generates tailored feedback.
+
+    Input args:
+    - request (FeedbackGenerator) : PyDantic representation for the model
+    - model (FeedbackGenerator)   : Gemini model for training
+
+    Return:
+    - (FeedbackResponse) : PyDantic representation to go back to model
+    '''
+    # Handle the feedback generation in a try/except block
+    try:
+
+        # Call the generate method on the injected model instance
+        feedback_text = model.generate(
+            student_prediction  = request.student_prediction,
+            student_explanation = request.student_explanation,
+            ai_prediction       = request.ai_prediction,
+            ai_explanation      = request.ai_explanation
+        )
+        # Return the generated feedback in the response model
+        return FeedbackResponse(feedback_text = feedback_text)
+    
+    # Handle any exceptions during feedback generation
+    except Exception as e:
+        raise HTTPException(
+            status_code = status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail      = f'An error occurred during feedback generation: {str(e)}'
         )
