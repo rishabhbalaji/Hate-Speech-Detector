@@ -86,7 +86,7 @@ if __name__ == '__main__':
     # Model names
     CLASSIFIER_MODEL = "facebook/roberta-hate-speech-dynabench-r4-target"
     GENERATIVE_MODEL = "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
-    LOCAL_MODELS_DIR = '../models_state'
+    LOCAL_MODELS_DIR = './models_state'
 
     # Performing the download
     download_and_save_hf_models(CLASSIFIER_MODEL, GENERATIVE_MODEL, LOCAL_MODELS_DIR)

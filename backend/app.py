@@ -24,10 +24,11 @@ from models.sklearn_model import SklearnModel
 from models.hf_generative import HuggingFaceGenerative
 from models.gemini_generative import GeminiHateSpeechModel
 from models.ollama_generative import OllamaModel
+from models.gemini_feedback import FeedbackGenerator
 from models.api import (
     load_model, hf_generative_router,
     sklearn_router, gemini_router,
-    ollama_router
+    ollama_router, feedback_router
 )
 
 # Globa variables
@@ -120,6 +121,11 @@ async def lifespan(app: FastAPI):
         load_model('ollama', ollama_model)
         print(f"Ollama model '{ollama_model.name}' initialized and injected.")
 
+        # Service 1: Feedback generator
+        feedback_generator = FeedbackGenerator(name = 'feedback_generator', api_key = gemini_api_key)
+        load_model('feedback', feedback_generator)
+        print(f"Service '{feedback_generator.name}' initialized and injected.")
+
         # Overriding leaderboard dependency
         app.dependency_overrides[get_leaderboard_service] = lambda: leaderboard_service
         
@@ -200,6 +206,13 @@ app.include_router(
     prefix = '/ollama',
     tags   = ['Ollama Model']
 )
+# Adding Gemini based feedback module
+app.include_router(
+    feedback_router,
+    prefix = '/feedback',
+    tags   = ['Feedback Service']
+)
+
 # Adding the quiz router
 app.include_router(
     quiz_router,
