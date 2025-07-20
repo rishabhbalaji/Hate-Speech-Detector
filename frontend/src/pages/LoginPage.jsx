@@ -56,18 +56,14 @@ const LoginPage = () => {
 
     // Update role button click handlers
     const handleStudentLoginClick = () => {
-        setLoginMode('student');
+        setLoginMode('student'); // Show form for student login
         setUsername(''); // Clear fields when switching mode
         setPassword('');
         setErrorMessage('');
     };
 
     const handleTeacherLoginClick = () => {
-        // For PoC, teacher login still just alerts.
-        // In a full app, this would show the teacher login form or go to a different flow.
-        alert("Teacher login is out of scope for the current Proof of Concept.");
-        // If you want it to show the form for teachers too, you'd do:
-        // setLoginMode('teacher'); setUsername(''); setPassword(''); setErrorMessage('');
+        navigate('/teacher-dashboard'); // Teacher login still goes directly to teacher dashboard
     };
 
     return (
@@ -88,7 +84,7 @@ const LoginPage = () => {
                         </button>
                         <button 
                             className={`${styles.roleButton} ${animatedButtonStyles.animatedButton}`} 
-                            onClick={handleTeacherLoginClick} // Still alerts for PoC
+                            onClick={handleTeacherLoginClick} // Still goes directly to Teacher Dashboard
                         >
                             Teacher Login
                         </button>

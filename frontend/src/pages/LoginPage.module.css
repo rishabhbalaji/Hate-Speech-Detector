@@ -81,10 +81,9 @@
     max-width: 200px;
     min-width: 120px;
     font-family: "Tilt Neon", sans-serif;
-    /* Removed individual hover/active here as they are now in AnimatedButton.module.css */
 }
 
-/* Styles for the NEW Username/Password Form */
+/* Styles for the Username/Password Form */
 .loginForm {
     display: flex;
     flex-direction: column;
@@ -140,7 +139,6 @@
 }
 
 .submitButton {
-    /* Apply shared animatedButtonStyles.animatedButton in JSX */
     padding: 15px 30px;
     font-size: 1.2em;
     width: auto;
@@ -164,7 +162,7 @@
     cursor: pointer;
     text-decoration: underline;
     transition: color 0.2s ease;
-    align-self: center; /* Center the button */
+    align-self: center;
 }
 
 .backButton:hover {

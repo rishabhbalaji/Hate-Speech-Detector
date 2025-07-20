@@ -1,0 +1,160 @@
+/* Color Variables based on your theme */
+:root {
+    /* Main Page Colors (Light Theme Default) */
+    --page-bg: #E8E8E8;
+    --page-text: #030303;
+
+    /* Box Colors */
+    --box-bg: #030303;
+    --box-text: #E8E8E8;
+
+    /* Accent Colors */
+    --accent-orange: #FC8337;
+    --accent-cyan: #1FBFCF;
+    --input-border-focus: var(--accent-cyan);
+    --border-subtle: rgba(232, 232, 232, 0.2);
+    --message-success-color: var(--accent-lime); /* Lime for success */
+    --message-error-color: var(--accent-orange); /* Orange for error */
+}
+
+.registrationFormContainer {
+    width: 100%;
+    max-width: 500px; /* Constrain width of the form */
+    margin: 0 auto;
+    padding: 20px;
+    background-color: rgba(232, 232, 232, 0.05); /* Slightly lighter background than parent box */
+    border-radius: 8px;
+    border: 1px solid var(--border-subtle);
+    box-sizing: border-box;
+    text-align: left;
+}
+
+.formTitle {
+    font-size: 1.8em;
+    color: var(--accent-orange);
+    margin-bottom: 25px;
+    font-family: "Audiowide", sans-serif;
+    text-align: center;
+}
+
+.registrationForm {
+    display: flex;
+    flex-direction: column;
+    gap: 15px; /* Space between input groups */
+}
+
+.inputGroup {
+    display: flex;
+    flex-direction: column;
+}
+
+.inputGroup label {
+    font-size: 0.95em;
+    color: var(--box-text);
+    margin-bottom: 8px;
+    font-weight: 500;
+}
+
+.inputField {
+    width: 100%;
+    padding: 12px 15px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    background-color: rgba(232, 232, 232, 0.05); /* Similar to other input fields */
+    color: var(--box-text);
+    font-size: 1em;
+    font-family: "Tilt Neon", sans-serif;
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.inputField:focus {
+    border-color: var(--input-border-focus);
+    box-shadow: 0 0 0 3px rgba(31, 191, 207, 0.2);
+}
+
+.inputField:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+    background-color: rgba(232, 232, 232, 0.02);
+}
+
+.checkboxGroup {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 5px;
+    margin-bottom: 10px;
+}
+
+.checkboxGroup input[type="checkbox"] {
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--accent-cyan);
+    border-radius: 4px;
+    cursor: pointer;
+    display: grid;
+    place-content: center;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.checkboxGroup input[type="checkbox"]::before {
+    content: '✔'; /* Checkmark symbol */
+    font-size: 1.2em;
+    color: var(--button-text-on-accent); /* Dark text on bright background */
+    transform: scale(0);
+    transition: transform 0.2s ease;
+}
+
+.checkboxGroup input[type="checkbox"]:checked {
+    background-color: var(--accent-cyan);
+    border-color: var(--accent-cyan);
+}
+
+.checkboxGroup input[type="checkbox"]:checked::before {
+    transform: scale(1);
+}
+
+.checkboxGroup label {
+    margin-bottom: 0; /* Remove default label margin */
+    font-size: 1em;
+    color: var(--box-text);
+    cursor: pointer;
+}
+
+.submitButton {
+    padding: 15px 30px;
+    font-size: 1.2em;
+    width: auto;
+    align-self: center; /* Center the button in the column */
+    margin-top: 20px;
+}
+
+.submitButton:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+}
+
+.message {
+    text-align: center;
+    font-size: 1em;
+    padding: 10px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+}
+
+.message.success {
+    background-color: rgba(194, 232, 18, 0.15); /* Light lime background */
+    color: var(--message-success-color); /* Lime text */
+    border: 1px solid var(--message-success-color);
+}
+
+.message.error {
+    background-color: rgba(252, 131, 55, 0.15); /* Light orange background */
+    color: var(--message-error-color); /* Orange text */
+    border: 1px solid var(--message-error-color);
+}
