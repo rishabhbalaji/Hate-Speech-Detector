@@ -3,7 +3,10 @@ import { Routes, Route } from 'react-router-dom';
 import LoginPage from './pages/LoginPage';
 import StudentDashboard from './pages/StudentDashboard';
 import HateSpeechIdentifier from './pages/HateSpeechIdentifier'; // <--- NEW IMPORT
+import NotFoundPage from "./pages/NotFoundPage";
+import MultiModelPrediction from './pages/MultiModelPrediction';
 import './App.css';
+
 
 function App() {
     const canvasRef = useRef(null);
@@ -153,6 +156,8 @@ function App() {
                 <Route path="/" element={<LoginPage />} />
                 <Route path="/dashboard" element={<StudentDashboard />} />
                 <Route path="/hate-speech-identifier" element={<HateSpeechIdentifier />} /> 
+                <Route path="*" element={<NotFoundPage />} />
+                <Route path="/multi-model-prediction" element={<MultiModelPrediction />} />
             </Routes>
         </div>
     );

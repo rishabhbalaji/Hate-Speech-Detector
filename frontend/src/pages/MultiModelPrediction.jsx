@@ -56,10 +56,9 @@ const MultiModelPrediction = () => {
         setIsLoading(true);
         setShowResults(false);
 
-        // Simulate API calls to multiple models
+
         await new Promise(resolve => setTimeout(resolve, 3000));
 
-        // Generate varied predictions from different models
         const predictions = aiModels.map(model => {
             const isHateSpeech = Math.random() > 0.4; // 60% chance of hate speech
             const confidence = Math.random() * 0.3 + 0.7; // 70-100% confidence
