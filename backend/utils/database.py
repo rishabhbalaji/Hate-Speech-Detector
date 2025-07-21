@@ -1,6 +1,7 @@
 # Importing PyMongo
 import pymongo
 import pymongo.errors
+from pymongo.read_concern import ReadConcern
 
 # Functionality to determine environment variables
 import os
@@ -56,8 +57,7 @@ class Database:
             self.client = pymongo.MongoClient(
                 self.connection_string,
                 serverSelectionTimeoutMS    = 30000,
-                connectTimeoutMS            = 30000,
-                tlsAllowInvalidCertificates = True  
+                connectTimeoutMS            = 30000
             )
 
 
