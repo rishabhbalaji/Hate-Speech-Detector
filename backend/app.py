@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
+import logging
 
 # Application imports
 from utils.database import Database
@@ -30,8 +31,26 @@ from models.api import (
     sklearn_router, gemini_router,
     ollama_router, feedback_router
 )
+# Create a logger
+logger = logging.getLogger('astapi_app_logger') 
+logger.setLevel(logging.INFO) 
 
-# Globa variables
+# Create a console handler
+handler = logging.StreamHandler()
+handler.setLevel(logging.INFO) # Set handler log level
+
+# Create a formatter and add it to the handler
+formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+handler.setFormatter(formatter)
+
+# Add the handler to the logger
+if not logger.handlers: # Prevent adding multiple handlers if reloaded
+    logger.addHandler(handler)
+
+# Uvicorn often uses the root logger, so this helps catch more.
+logging.basicConfig(level=logging.DEBUG, handlers=[logging.StreamHandler()])
+
+# Global variables
 db_connection               : Optional[Database]              = None
 iam_instance                : Optional[IAM]                   = None
 history_manager_instance    : Optional[History]               = None
@@ -54,6 +73,7 @@ async def lifespan(app: FastAPI):
     global db_connection, iam_instance, history_manager_instance
 
     # Notifying user that application is starting up 
+    logger.info(f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Application starting up...") # Use logger
     print(f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Application starting up...")
     
     # Performing the start up logic
@@ -61,21 +81,35 @@ async def lifespan(app: FastAPI):
         
         # Identifying root of the project and identify the credentials files
         project_root = Path(__file__).resolve().parent
-        load_dotenv(dotenv_path=project_root / 'credentials.env')
+        load_dotenv(dotenv_path=project_root / 'credentials.env') # COMMENT OUT OR REMOVE THIS FOR CLOUD RUN
 
         # Extracting the connection string and password
         db_password        = os.getenv('DB_PASSWORD')
         db_string_template = os.getenv('DB_STRING')
 
-        # Check - Has both the password and string been located?
-        if not db_password or not db_string_template:
-            raise ValueError('DB credentials not found.')
-        
-        # Performing connection to the database
-        db_connection_string = db_string_template.replace('<db_password>', db_password)
-        db_connection        = Database(connection_string = db_connection_string, db_name = os.getenv('DB_NAME', 'Hate_App'))
-        print('Database connection established.')
+        # Adding logging checks here
+        if db_password:
+            db_password = db_password.strip()
+        else:
 
+            # Logging if password is not founf
+            logger.error('DB_PASSWORD environment variable not found or is empty.')
+            raise ValueError('DB_PASSWORD environment variable not found.')
+
+        # Check - Has password been found?
+        if db_string_template:
+            db_string_template = db_string_template.strip()
+
+        # Else, recording that environment variable not found
+        else:
+            logger.error('DB_STRING environment variable not found or is empty.')
+            raise ValueError('DB_STRING environment variable not found.')
+        
+        # Performing connection to the database 
+        db_connection_string = db_string_template.replace('<db_password>', db_password)
+        logger.info(f"Attempting DB connection with string: {db_connection_string.replace(db_password, '****')}")
+        db_connection        = Database(connection_string = db_connection_string, db_name = os.getenv('DB_NAME', 'Hate_App'))
+  
         # Injecting quiz dependence to access database
         set_quiz_dependencies(db = db_connection)
         print('Quiz dependencies set.')
@@ -171,7 +205,7 @@ app = FastAPI(
 # CORS Configuration
 app.add_middleware(
     CORSMiddleware,
-    allow_origins     = ['http://localhost:5173', 'null', 'http://127.0.0.1:5500'],
+    allow_origins     = ['http://localhost:5173', 'null', 'http://127.0.0.1:5500', 'http://localhost:5500' ],
     allow_credentials = True,
     allow_methods     = ["*"],
     allow_headers     = ["*"],

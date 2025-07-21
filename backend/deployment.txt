@@ -1,0 +1,5 @@
+# Build
+gcloud builds submit --tag europe-west2-docker.pkg.dev/hatespeechclassifier-465713/hate-backend/hate-backend --machine-type=E2_HIGHCPU_32 .
+
+# Deployment
+gcloud run deploy hate-backend --image europe-west2-docker.pkg.dev/hatespeechclassifier-465713/hate-backend/hate-backend:latest  --platform managed  --region europe-west2  --allow-unauthenticated  --memory=8Gi --cpu=4 --set-secrets="DB_PASSWORD=db-password:latest,GEMINI_API_KEY=gemini-api-key:latest"  --set-env-vars="DB_STRING=mongodb+srv://cmt501project:<db_password>@clustergroup.duhwf3c.mongodb.net/?retryWrites=true&w=majority&appName=ClusterGroup,OLLAMA_API_URL=https://ollama-llama3-service-215652629527.europe-west2.run.app"
