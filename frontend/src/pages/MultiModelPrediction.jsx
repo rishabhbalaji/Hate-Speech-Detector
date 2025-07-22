@@ -1,11 +1,15 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import styles from './MultiModelPrediction.module.css';
 
 const MultiModelPrediction = () => {
+    const navigate = useNavigate();
     const [inputText, setInputText] = useState(
         "Some people are just naturally inferior due to their background."
     );
     const [userClassification, setUserClassification] = useState(null);
     const [userReasoning, setUserReasoning] = useState('');
+    const [selectedAIModel, setSelectedAIModel] = useState('all'); // New state for AI model selection
     const [isLoading, setIsLoading] = useState(false);
     const [showResults, setShowResults] = useState(false);
     const [modelPredictions, setModelPredictions] = useState([]);
@@ -14,31 +18,38 @@ const MultiModelPrediction = () => {
 
     const aiModels = [
         {
+            id: 'hate-speech-detector',
+            name: 'Hate Speech Detector',
+            description: 'Original hate speech classification model',
+            color: '#FF6B6B',
+            icon: '🎯'
+        },
+        {
             id: 'bert-base',
             name: 'BERT Base',
             description: 'General purpose transformer model',
-            color: '#FF6B6B',
+            color: '#4ECDC4',
             icon: '🤖'
         },
         {
             id: 'roberta-hate',
             name: 'RoBERTa Hate Detection',
             description: 'Specialized hate speech detection model',
-            color: '#4ECDC4',
+            color: '#45B7D1',
             icon: '🔍'
         },
         {
             id: 'xlnet-social',
             name: 'XLNet Social',
             description: 'Social media content analysis model',
-            color: '#45B7D1',
+            color: '#96CEB4',
             icon: '📱'
         },
         {
             id: 'distilbert-fast',
             name: 'DistilBERT Fast',
             description: 'Lightweight and fast classification model',
-            color: '#96CEB4',
+            color: '#FFB347',
             icon: '⚡'
         }
     ];
@@ -56,30 +67,52 @@ const MultiModelPrediction = () => {
         setIsLoading(true);
         setShowResults(false);
 
-
+        // Simulate API call delay
         await new Promise(resolve => setTimeout(resolve, 3000));
 
-        const predictions = aiModels.map(model => {
-            const isHateSpeech = Math.random() > 0.4; // 60% chance of hate speech
-            const confidence = Math.random() * 0.3 + 0.7; // 70-100% confidence
+        let modelsToAnalyze = [];
+        
+        if (selectedAIModel === 'all') {
+            modelsToAnalyze = aiModels;
+        } else {
+            modelsToAnalyze = aiModels.filter(model => model.id === selectedAIModel);
+        }
+
+        const predictions = modelsToAnalyze.map(model => {
+            let isHateSpeech, confidence, explanation;
             
-            let explanation = '';
-            if (isHateSpeech) {
-                const explanations = [
-                    "This text contains language that suggests inherent inferiority based on background, which constitutes discriminatory speech.",
-                    "The phrase implies systematic devaluation of individuals based on their origins, indicating hate speech patterns.",
-                    "Language suggesting 'natural inferiority' based on background characteristics aligns with hate speech indicators.",
-                    "The text demonstrates bias against groups based on background, meeting criteria for hate speech classification."
-                ];
-                explanation = explanations[Math.floor(Math.random() * explanations.length)];
+            // Special logic for the original hate speech detector to maintain consistency
+            if (model.id === 'hate-speech-detector') {
+                isHateSpeech = Math.random() > 0.5; // Random AI response like in original
+                confidence = Math.random() * 0.3 + 0.7; // 70-100% confidence
+                
+                if (isHateSpeech) {
+                    explanation = "The AI model identified phrases implying inherent negativity and discrimination based on group affiliation.";
+                } else {
+                    explanation = "The AI model did not flag this text as hate speech. While it contains negative language, it lacks direct incitement to violence or specific targeting of a protected group in a demeaning manner, based on its current training.";
+                }
             } else {
-                const explanations = [
-                    "While negative, the text lacks explicit targeting of protected groups or incitement to violence.",
-                    "The language is problematic but doesn't meet the threshold for hate speech under current definitions.",
-                    "This appears to be an opinion rather than targeted hate speech, despite its negative nature.",
-                    "The text shows bias but lacks the specific targeting required for hate speech classification."
-                ];
-                explanation = explanations[Math.floor(Math.random() * explanations.length)];
+                // Enhanced logic for other models
+                isHateSpeech = Math.random() > 0.4; // 60% chance of hate speech
+                confidence = Math.random() * 0.3 + 0.7; // 70-100% confidence
+                
+                if (isHateSpeech) {
+                    const explanations = [
+                        "This text contains language that suggests inherent inferiority based on background, which constitutes discriminatory speech.",
+                        "The phrase implies systematic devaluation of individuals based on their origins, indicating hate speech patterns.",
+                        "Language suggesting 'natural inferiority' based on background characteristics aligns with hate speech indicators.",
+                        "The text demonstrates bias against groups based on background, meeting criteria for hate speech classification."
+                    ];
+                    explanation = explanations[Math.floor(Math.random() * explanations.length)];
+                } else {
+                    const explanations = [
+                        "While negative, the text lacks explicit targeting of protected groups or incitement to violence.",
+                        "The language is problematic but doesn't meet the threshold for hate speech under current definitions.",
+                        "This appears to be an opinion rather than targeted hate speech, despite its negative nature.",
+                        "The text shows bias but lacks the specific targeting required for hate speech classification."
+                    ];
+                    explanation = explanations[Math.floor(Math.random() * explanations.length)];
+                }
             }
 
             return {
@@ -111,7 +144,7 @@ const MultiModelPrediction = () => {
         setIsLoading(true);
         await new Promise(resolve => setTimeout(resolve, 1000));
 
-        // In app, this would send to backend:
+        // In real app, this would send to backend:
         // await fetch('/api/feedback', {
         //     method: 'POST',
         //     body: JSON.stringify({
@@ -119,6 +152,7 @@ const MultiModelPrediction = () => {
         //         userClassification,
         //         userReasoning,
         //         selectedModel,
+        //         selectedAIModel,
         //         timestamp: new Date().toISOString()
         //     })
         // });
@@ -131,142 +165,207 @@ const MultiModelPrediction = () => {
         setInputText("Some people are just naturally inferior due to their background.");
         setUserClassification(null);
         setUserReasoning('');
+        setSelectedAIModel('all');
         setShowResults(false);
         setModelPredictions([]);
         setSelectedModel(null);
         setFeedbackSubmitted(false);
     };
 
+    const handleGoBack = () => {
+        navigate('/dashboard');
+    };
+
     const getModelById = (id) => aiModels.find(m => m.id === id);
 
+    // Function to determine if we should show single model results (original hate speech detector style)
+    const shouldShowSingleModelResults = () => {
+        return selectedAIModel === 'hate-speech-detector' && modelPredictions.length === 1;
+    };
+
+    // Generate feedback message for single model results
+    const generateFeedbackMessage = () => {
+        if (modelPredictions.length === 0) return '';
+        
+        const aiPrediction = modelPredictions[0];
+        const userPredictionBool = userClassification === 'yes';
+        
+        if (userPredictionBool === aiPrediction.isHateSpeech) {
+            let message = "Excellent! Your understanding aligns with the AI's analysis.";
+            if (aiPrediction.isHateSpeech) {
+                message += " This phrase often targets individuals based on their origins.";
+            } else {
+                message += " You correctly identified that this isn't hate speech as per current classification standards.";
+            }
+            return message;
+        } else {
+            return "Interesting! Your classification differs from the AI's. Let's look closer.";
+        }
+    };
+
     return (
-        <div className="predictionPageContainer">
-            <div className="predictionBox">
-                <h1 className="headerTitle">Multi-Model Hate Speech Analysis</h1>
-                <p className="pageSubtitle">
+        <div className={styles.predictionPageContainer}>
+            <div className={styles.predictionBox}>
+                <h1 className={styles.headerTitle}>Multi-Model Hate Speech Analysis</h1>
+                <p className={styles.pageSubtitle}>
                     Compare predictions from multiple AI models and choose the most accurate result.
                 </p>
 
                 {isLoading ? (
-                    <div className="loadingState">
-                        <div className="spinner"></div>
-                        <p>{showResults ? 'Submitting your feedback...' : 'Analyzing text with multiple AI models...'}</p>
+                    <div className={styles.loadingState}>
+                        <div className={styles.spinner}></div>
+                        <p>{showResults ? 'Submitting your feedback...' : 'Analyzing text with selected AI models...'}</p>
                     </div>
                 ) : showResults ? (
-                    <div className="resultsSection">
-                        <div className="resultGroup">
-                            <h3 className="resultTitle">Text Analyzed:</h3>
-                            <p className="resultTextAnalyzed">{inputText}</p>
+                    <div className={styles.resultsSection}>
+                        <div className={styles.resultGroup}>
+                            <h3 className={styles.resultTitle}>Text Analyzed:</h3>
+                            <p className={styles.resultTextAnalyzed}>{inputText}</p>
                         </div>
 
-                        <div className="userAnalysisSection">
-                            <h3 className="resultTitle">Your Analysis:</h3>
-                            <div className="userAnalysisContent">
+                        <div className={styles.userAnalysisSection}>
+                            <h3 className={styles.resultTitle}>Your Analysis:</h3>
+                            <div className={styles.userAnalysisContent}>
                                 <p><strong>Classification:</strong> 
-                                    <span className={userClassification === 'yes' ? 'hateSpeechClass' : 'notHateSpeechClass'}>
+                                    <span className={userClassification === 'yes' ? styles.hateSpeechClass : styles.notHateSpeechClass}>
                                         {userClassification === 'yes' ? 'Yes, it is hate speech' : 'No, it is not hate speech'}
                                     </span>
                                 </p>
                                 <p><strong>Your Reasoning:</strong></p>
-                                <p className="reasoningText">{userReasoning}</p>
+                                <p className={styles.reasoningText}>{userReasoning}</p>
                             </div>
                         </div>
 
-                        <div className="modelsSection">
-                            <h3 className="resultTitle">AI Model Predictions:</h3>
-                            <div className="modelsGrid">
-                                {modelPredictions.map(prediction => {
-                                    const model = getModelById(prediction.modelId);
-                                    const isSelected = selectedModel === prediction.modelId;
-                                    
-                                    return (
-                                        <div 
-                                            key={prediction.modelId}
-                                            className={`modelCard ${isSelected ? 'selected' : ''}`}
-                                            onClick={() => handleModelSelection(prediction.modelId)}
+                        {shouldShowSingleModelResults() ? (
+                            // Single model results (original hate speech detector style)
+                            <div className={styles.singleModelResults}>
+                                <div className={styles.comparisonGrid}>
+                                    <div className={styles.studentColumn}>
+                                        <h3>Your Analysis:</h3>
+                                        <p><strong>Classification:</strong> 
+                                            <span className={userClassification === 'yes' ? styles.hateSpeechClass : styles.notHateSpeechClass}>
+                                                {userClassification === 'yes' ? 'Yes, it is hate speech' : 'No, it is not hate speech'}
+                                            </span>
+                                        </p>
+                                        <p><strong>Your Reasoning:</strong></p>
+                                        <p className={styles.reasoningText}>{userReasoning}</p>
+                                    </div>
+
+                                    <div className={styles.aiColumn}>
+                                        <h3>AI's Analysis:</h3>
+                                        <p><strong>Classification:</strong> 
+                                            <span className={modelPredictions[0].isHateSpeech ? styles.hateSpeechClass : styles.notHateSpeechClass}>
+                                                {modelPredictions[0].isHateSpeech ? 'Yes, it is hate speech' : 'No, it is not hate speech'}
+                                            </span>
+                                        </p>
+                                        <p><strong>AI's Explanation:</strong></p>
+                                        <p className={styles.reasoningText}>{modelPredictions[0].explanation}</p>
+                                    </div>
+                                </div>
+                                
+                                <div className={styles.feedbackSection}>
+                                    <h3 className={styles.resultTitle}>Feedback:</h3>
+                                    <p className={styles.feedbackMessage}>{generateFeedbackMessage()}</p>
+                                </div>
+                            </div>
+                        ) : (
+                            // Multiple models results
+                            <div className={styles.modelsSection}>
+                                <h3 className={styles.resultTitle}>AI Model Predictions:</h3>
+                                <div className={styles.modelsGrid}>
+                                    {modelPredictions.map(prediction => {
+                                        const model = getModelById(prediction.modelId);
+                                        const isSelected = selectedModel === prediction.modelId;
+                                        
+                                        return (
+                                            <div 
+                                                key={prediction.modelId}
+                                                className={`${styles.modelCard} ${isSelected ? styles.selected : ''}`}
+                                                onClick={() => handleModelSelection(prediction.modelId)}
+                                            >
+                                                <div className={styles.modelHeader} style={{ borderColor: model.color }}>
+                                                    <span className={styles.modelIcon}>{model.icon}</span>
+                                                    <div className={styles.modelInfo}>
+                                                        <h4 className={styles.modelName}>{model.name}</h4>
+                                                        <p className={styles.modelDescription}>{model.description}</p>
+                                                    </div>
+                                                    <div className={styles.confidenceScore} style={{ color: model.color }}>
+                                                        {prediction.confidence}%
+                                                    </div>
+                                                </div>
+                                                
+                                                <div className={styles.modelPrediction}>
+                                                    <p className={styles.predictionResult}>
+                                                        <strong>Classification:</strong>
+                                                        <span className={prediction.isHateSpeech ? styles.hateSpeechClass : styles.notHateSpeechClass}>
+                                                            {prediction.isHateSpeech ? 'Hate Speech' : 'Not Hate Speech'}
+                                                        </span>
+                                                    </p>
+                                                    <p className={styles.predictionExplanation}>
+                                                        <strong>Explanation:</strong> {prediction.explanation}
+                                                    </p>
+                                                    <p className={styles.processingTime}>
+                                                        Processing time: {Math.round(prediction.processingTime)}ms
+                                                    </p>
+                                                </div>
+                                                
+                                                {isSelected && (
+                                                    <div className={styles.selectionIndicator}>
+                                                        <span>✓ Selected as preferred prediction</span>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+
+                                {selectedModel && !feedbackSubmitted && (
+                                    <div className={styles.feedbackSection}>
+                                        <h3 className={styles.resultTitle}>Submit Your Preference:</h3>
+                                        <p className={styles.feedbackMessage}>
+                                            You've selected <strong>{getModelById(selectedModel).name}</strong> as the most accurate prediction.
+                                        </p>
+                                        <button 
+                                            className={styles.submitFeedbackButton}
+                                            onClick={handleSubmitFeedback}
+                                            disabled={isLoading}
                                         >
-                                            <div className="modelHeader" style={{ borderColor: model.color }}>
-                                                <span className="modelIcon">{model.icon}</span>
-                                                <div className="modelInfo">
-                                                    <h4 className="modelName">{model.name}</h4>
-                                                    <p className="modelDescription">{model.description}</p>
-                                                </div>
-                                                <div className="confidenceScore" style={{ color: model.color }}>
-                                                    {prediction.confidence}%
-                                                </div>
-                                            </div>
-                                            
-                                            <div className="modelPrediction">
-                                                <p className="predictionResult">
-                                                    <strong>Classification:</strong>
-                                                    <span className={prediction.isHateSpeech ? 'hateSpeechClass' : 'notHateSpeechClass'}>
-                                                        {prediction.isHateSpeech ? 'Hate Speech' : 'Not Hate Speech'}
-                                                    </span>
-                                                </p>
-                                                <p className="predictionExplanation">
-                                                    <strong>Explanation:</strong> {prediction.explanation}
-                                                </p>
-                                                <p className="processingTime">
-                                                    Processing time: {Math.round(prediction.processingTime)}ms
-                                                </p>
-                                            </div>
-                                            
-                                            {isSelected && (
-                                                <div className="selectionIndicator">
-                                                    <span>✓ Selected as preferred prediction</span>
-                                                </div>
-                                            )}
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        </div>
+                                            Submit Feedback
+                                        </button>
+                                    </div>
+                                )}
 
-                        {selectedModel && !feedbackSubmitted && (
-                            <div className="feedbackSection">
-                                <h3 className="resultTitle">Submit Your Preference:</h3>
-                                <p className="feedbackMessage">
-                                    You've selected <strong>{getModelById(selectedModel).name}</strong> as the most accurate prediction.
-                                </p>
-                                <button 
-                                    className="submitFeedbackButton"
-                                    onClick={handleSubmitFeedback}
-                                    disabled={isLoading}
-                                >
-                                    Submit Feedback
-                                </button>
+                                {feedbackSubmitted && (
+                                    <div className={styles.successMessage}>
+                                        <h3 className={styles.resultTitle}>Thank You!</h3>
+                                        <p>Your feedback has been recorded. This helps improve our AI models' accuracy.</p>
+                                    </div>
+                                )}
                             </div>
                         )}
 
-                        {feedbackSubmitted && (
-                            <div className="successMessage">
-                                <h3 className="resultTitle">Thank You!</h3>
-                                <p>Your feedback has been recorded. This helps improve our AI models' accuracy.</p>
-                            </div>
-                        )}
-
-                        <div className="actionButtons">
+                        <div className={styles.actionButtons}>
                             <button 
-                                className="analyzeAnotherButton"
+                                className={styles.analyzeAnotherButton}
                                 onClick={handleAnalyzeAnother}
                             >
                                 Analyze Another Text
                             </button>
                             <button 
-                                className="backButton" 
-                                onClick={() => console.log('Navigate back to dashboard')}
+                                className={styles.backButton} 
+                                onClick={handleGoBack}
                             >
                                 ← Back to Dashboard
                             </button>
                         </div>
                     </div>
                 ) : (
-                    <div className="analysisForm">
-                        <div className="inputGroup">
-                            <label htmlFor="inputText" className="label">Text to Analyze:</label>
+                    <div className={styles.analysisForm}>
+                        <div className={styles.inputGroup}>
+                            <label htmlFor="inputText" className={styles.label}>Text to Analyze:</label>
                             <textarea
                                 id="inputText"
-                                className="textAreaInput"
+                                className={styles.textAreaInput}
                                 value={inputText}
                                 onChange={(e) => setInputText(e.target.value)}
                                 rows="8"
@@ -274,39 +373,39 @@ const MultiModelPrediction = () => {
                             />
                         </div>
 
-                        <div className="inputGroup">
-                            <label className="label">Do you think this is Hate Speech?</label>
-                            <div className="radioGroup">
-                                <label className="radioLabel">
+                        <div className={styles.inputGroup}>
+                            <label className={styles.label}>Do you think this is Hate Speech?</label>
+                            <div className={styles.radioGroup}>
+                                <label className={styles.radioLabel}>
                                     <input
                                         type="radio"
                                         name="isHateSpeech"
                                         value="yes"
                                         checked={userClassification === 'yes'}
                                         onChange={(e) => setUserClassification(e.target.value)}
-                                        className="radioInput"
+                                        className={styles.radioInput}
                                     />
                                     Yes, it is hate speech
                                 </label>
-                                <label className="radioLabel">
+                                <label className={styles.radioLabel}>
                                     <input
                                         type="radio"
                                         name="isHateSpeech"
                                         value="no"
                                         checked={userClassification === 'no'}
                                         onChange={(e) => setUserClassification(e.target.value)}
-                                        className="radioInput"
+                                        className={styles.radioInput}
                                     />
                                     No, it is not hate speech
                                 </label>
                             </div>
                         </div>
 
-                        <div className="inputGroup">
-                            <label htmlFor="reasoning" className="label">Your Reasoning:</label>
+                        <div className={styles.inputGroup}>
+                            <label htmlFor="reasoning" className={styles.label}>Your Reasoning:</label>
                             <textarea
                                 id="reasoning"
-                                className="textAreaInput"
+                                className={styles.textAreaInput}
                                 value={userReasoning}
                                 onChange={(e) => setUserReasoning(e.target.value)}
                                 rows="5"
@@ -315,535 +414,40 @@ const MultiModelPrediction = () => {
                             />
                         </div>
 
+                        <div className={styles.inputGroup}>
+                            <div className={styles.aiModelSelect}>
+                                <label htmlFor="aiModelSelect" className={styles.label}>Choose AI Model(s) for Analysis:</label>
+                                <select
+                                    id="aiModelSelect"
+                                    className={styles.aiModelDropdown}
+                                    value={selectedAIModel}
+                                    onChange={(e) => setSelectedAIModel(e.target.value)}
+                                >
+                                    <option value="all">All Models (Compare Multiple)</option>
+                                    {aiModels.map(model => (
+                                        <option key={model.id} value={model.id}>
+                                            {model.name} - {model.description}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        </div>
+
                         <button 
-                            className="submitButton"
+                            className={styles.submitButton}
                             onClick={handleSubmit}
                         >
-                            Analyze with Multiple Models
+                            {selectedAIModel === 'all' ? 'Analyze with Multiple Models' : 'Analyze with Selected Model'}
                         </button>
                         <button 
-                            className="backButton" 
-                            onClick={() => console.log('Navigate back to dashboard')}
+                            className={styles.backButton} 
+                            onClick={handleGoBack}
                         >
                             ← Back to Dashboard
                         </button>
                     </div>
                 )}
             </div>
-
-            <style jsx>{`
-                :root {
-                    --page-bg: #E8E8E8;
-                    --page-text: #030303;
-                    --box-bg: #030303;
-                    --box-text: #E8E8E8;
-                    --accent-orange: #FC8337;
-                    --accent-cyan: #1FBFCF;
-                    --accent-lime: #c2e812;
-                    --border-subtle: rgba(232, 232, 232, 0.2);
-                    --shadow-color: rgba(0, 0, 0, 0.4);
-                    --positive-color: var(--accent-lime);
-                    --negative-color: var(--accent-orange);
-                }
-
-                .predictionPageContainer {
-                    display: flex;
-                    justify-content: center;
-                    align-items: center;
-                    min-height: 100vh;
-                    min-height: 100dvh;
-                    color: var(--page-text);
-                    font-family: "Tilt Neon", sans-serif;
-                    background-color: var(--page-bg);
-                    padding: 20px;
-                    box-sizing: border-box;
-                }
-
-                .predictionBox {
-                    background-color: var(--box-bg);
-                    color: var(--box-text);
-                    padding: 40px;
-                    border-radius: 12px;
-                    box-shadow: 0 10px 30px var(--shadow-color);
-                    text-align: center;
-                    max-width: 1200px;
-                    width: 100%;
-                    border: 1px solid var(--border-subtle);
-                    box-sizing: border-box;
-                    display: flex;
-                    flex-direction: column;
-                    align-items: center;
-                }
-
-                .headerTitle {
-                    font-size: 2.8em;
-                    color: var(--accent-orange);
-                    margin-bottom: 10px;
-                    font-weight: 700;
-                    letter-spacing: -0.03em;
-                    font-family: "Audiowide", sans-serif;
-                }
-
-                .pageSubtitle {
-                    font-size: 1.1em;
-                    color: var(--box-text);
-                    margin-bottom: 40px;
-                }
-
-                .analysisForm {
-                    display: flex;
-                    flex-direction: column;
-                    gap: 25px;
-                    text-align: left;
-                    width: 100%;
-                    max-width: 600px;
-                }
-
-                .inputGroup {
-                    display: flex;
-                    flex-direction: column;
-                }
-
-                .label {
-                    font-size: 1.05em;
-                    color: var(--box-text);
-                    margin-bottom: 10px;
-                    font-weight: 600;
-                }
-
-                .textAreaInput {
-                    width: 100%;
-                    padding: 15px;
-                    border: 1px solid var(--border-subtle);
-                    border-radius: 8px;
-                    background-color: rgba(232, 232, 232, 0.05);
-                    color: var(--box-text);
-                    font-size: 1em;
-                    font-family: "Tilt Neon", sans-serif;
-                    resize: vertical;
-                    outline: none;
-                    box-sizing: border-box;
-                    transition: border-color 0.2s ease, box-shadow 0.2s ease;
-                }
-
-                .textAreaInput:focus {
-                    border-color: var(--accent-cyan);
-                    box-shadow: 0 0 0 3px rgba(31, 191, 207, 0.2);
-                }
-
-                .radioGroup {
-                    display: flex;
-                    gap: 20px;
-                    flex-wrap: wrap;
-                    margin-top: 5px;
-                }
-
-                .radioLabel {
-                    display: flex;
-                    align-items: center;
-                    cursor: pointer;
-                    font-size: 1em;
-                    color: var(--box-text);
-                    padding: 8px 0;
-                }
-
-                .radioInput {
-                    margin-right: 10px;
-                    appearance: none;
-                    width: 18px;
-                    height: 18px;
-                    border: 2px solid var(--accent-cyan);
-                    border-radius: 50%;
-                    display: grid;
-                    place-content: center;
-                    transition: border-color 0.2s ease, background-color 0.2s ease;
-                }
-
-                .radioInput::before {
-                    content: '';
-                    width: 10px;
-                    height: 10px;
-                    border-radius: 50%;
-                    background-color: var(--accent-cyan);
-                    transform: scale(0);
-                    transition: transform 0.2s ease;
-                }
-
-                .radioInput:checked::before {
-                    transform: scale(1);
-                }
-
-                .radioInput:checked {
-                    background-color: var(--accent-cyan);
-                    border-color: var(--accent-cyan);
-                }
-
-                .submitButton {
-                    padding: 15px 30px;
-                    font-size: 1.2em;
-                    background: linear-gradient(135deg, var(--accent-orange), #FF6B35);
-                    color: var(--box-bg);
-                    border: none;
-                    border-radius: 8px;
-                    cursor: pointer;
-                    font-weight: 600;
-                    font-family: "Tilt Neon", sans-serif;
-                    transition: all 0.3s ease;
-                    align-self: center;
-                    margin-top: 15px;
-                }
-
-                .submitButton:hover {
-                    transform: translateY(-2px);
-                    box-shadow: 0 5px 15px rgba(252, 131, 55, 0.4);
-                }
-
-                .backButton {
-                    background: none;
-                    border: none;
-                    color: var(--accent-cyan);
-                    font-size: 0.9em;
-                    margin-top: 15px;
-                    cursor: pointer;
-                    text-decoration: underline;
-                    transition: color 0.2s ease;
-                    align-self: center;
-                }
-
-                .backButton:hover {
-                    color: var(--accent-orange);
-                }
-
-                .loadingState {
-                    display: flex;
-                    flex-direction: column;
-                    align-items: center;
-                    justify-content: center;
-                    min-height: 200px;
-                    color: var(--box-text);
-                    font-size: 1.2em;
-                    gap: 15px;
-                }
-
-                .spinner {
-                    border: 4px solid rgba(232, 232, 232, 0.3);
-                    border-top-color: transparent;
-                    border-radius: 50%;
-                    width: 40px;
-                    height: 40px;
-                    animation: spin 0.5s linear infinite;
-                }
-
-                @keyframes spin {
-                    0% { transform: rotate(0deg); border-top-color: var(--accent-orange); }
-                    25% { border-top-color: var(--accent-cyan); }
-                    50% { border-top-color: var(--accent-lime); }
-                    75% { border-top-color: var(--box-text); }
-                    100% { transform: rotate(360deg); border-top-color: var(--accent-orange); }
-                }
-
-                .resultsSection {
-                    display: flex;
-                    flex-direction: column;
-                    gap: 25px;
-                    text-align: left;
-                    width: 100%;
-                }
-
-                .resultGroup {
-                    background-color: rgba(232, 232, 232, 0.05);
-                    padding: 20px;
-                    border-radius: 8px;
-                    border: 1px solid var(--border-subtle);
-                }
-
-                .resultTitle {
-                    font-size: 1.5em;
-                    color: var(--accent-orange);
-                    margin-bottom: 15px;
-                    font-weight: 600;
-                    font-family: "Audiowide", sans-serif;
-                }
-
-                .resultTextAnalyzed {
-                    background-color: rgba(31, 191, 207, 0.1);
-                    padding: 15px;
-                    border-radius: 8px;
-                    font-size: 1.1em;
-                    font-style: italic;
-                    white-space: pre-wrap;
-                    word-break: break-word;
-                    color: var(--box-text);
-                    border: 1px dashed var(--accent-cyan);
-                }
-
-                .userAnalysisSection {
-                    background-color: rgba(232, 232, 232, 0.05);
-                    padding: 20px;
-                    border-radius: 8px;
-                    border: 1px solid var(--border-subtle);
-                }
-
-                .userAnalysisContent p {
-                    margin-bottom: 10px;
-                    font-size: 1em;
-                    line-height: 1.5;
-                }
-
-                .userAnalysisContent p strong {
-                    color: var(--accent-lime);
-                }
-
-                .reasoningText {
-                    white-space: pre-wrap;
-                    word-break: break-word;
-                    font-size: 0.95em;
-                    color: rgba(232, 232, 232, 0.8);
-                    line-height: 1.4;
-                }
-
-                .hateSpeechClass {
-                    color: var(--negative-color);
-                    font-weight: 700;
-                }
-
-                .notHateSpeechClass {
-                    color: var(--positive-color);
-                    font-weight: 700;
-                }
-
-                .modelsSection {
-                    margin-top: 20px;
-                }
-
-                .modelsGrid {
-                    display: grid;
-                    grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
-                    gap: 20px;
-                    margin-top: 20px;
-                }
-
-                .modelCard {
-                    background-color: rgba(232, 232, 232, 0.03);
-                    border: 2px solid var(--border-subtle);
-                    border-radius: 12px;
-                    padding: 20px;
-                    cursor: pointer;
-                    transition: all 0.3s ease;
-                    position: relative;
-                }
-
-                .modelCard:hover {
-                    border-color: var(--accent-cyan);
-                    transform: translateY(-2px);
-                    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
-                }
-
-                .modelCard.selected {
-                    border-color: var(--accent-lime);
-                    background-color: rgba(194, 232, 18, 0.1);
-                }
-
-                .modelHeader {
-                    display: flex;
-                    align-items: center;
-                    margin-bottom: 15px;
-                    padding-bottom: 10px;
-                    border-bottom: 1px solid var(--border-subtle);
-                }
-
-                .modelIcon {
-                    font-size: 2em;
-                    margin-right: 15px;
-                }
-
-                .modelInfo {
-                    flex: 1;
-                }
-
-                .modelName {
-                    font-size: 1.2em;
-                    font-weight: 600;
-                    color: var(--box-text);
-                    margin: 0 0 5px 0;
-                    font-family: "Audiowide", sans-serif;
-                }
-
-                .modelDescription {
-                    font-size: 0.9em;
-                    color: rgba(232, 232, 232, 0.7);
-                    margin: 0;
-                }
-
-                .confidenceScore {
-                    font-size: 1.3em;
-                    font-weight: 700;
-                    text-align: right;
-                }
-
-                .modelPrediction {
-                    margin-bottom: 15px;
-                }
-
-                .predictionResult {
-                    margin-bottom: 10px;
-                    font-size: 1em;
-                }
-
-                .predictionResult strong {
-                    color: var(--accent-cyan);
-                }
-
-                .predictionExplanation {
-                    font-size: 0.95em;
-                    line-height: 1.4;
-                    color: rgba(232, 232, 232, 0.9);
-                    margin-bottom: 10px;
-                }
-
-                .predictionExplanation strong {
-                    color: var(--accent-cyan);
-                }
-
-                .processingTime {
-                    font-size: 0.85em;
-                    color: rgba(232, 232, 232, 0.6);
-                    margin: 0;
-                }
-
-                .selectionIndicator {
-                    background-color: var(--accent-lime);
-                    color: var(--box-bg);
-                    padding: 8px 12px;
-                    border-radius: 6px;
-                    font-size: 0.9em;
-                    font-weight: 600;
-                    text-align: center;
-                }
-
-                .feedbackSection {
-                    background-color: rgba(194, 232, 18, 0.1);
-                    padding: 20px;
-                    border-radius: 8px;
-                    border: 1px solid var(--accent-lime);
-                    margin-top: 20px;
-                    text-align: center;
-                }
-
-                .feedbackMessage {
-                    font-size: 1.1em;
-                    color: var(--box-text);
-                    margin-bottom: 15px;
-                    line-height: 1.4;
-                }
-
-                .submitFeedbackButton {
-                    background: var(--accent-lime);
-                    color: var(--box-bg);
-                    border: none;
-                    padding: 12px 25px;
-                    border-radius: 8px;
-                    font-size: 1.1em;
-                    font-weight: 600;
-                    cursor: pointer;
-                    transition: all 0.3s ease;
-                    font-family: "Tilt Neon", sans-serif;
-                }
-
-                .submitFeedbackButton:hover {
-                    transform: translateY(-2px);
-                    box-shadow: 0 5px 15px rgba(194, 232, 18, 0.4);
-                }
-
-                .successMessage {
-                    background-color: rgba(194, 232, 18, 0.1);
-                    padding: 20px;
-                    border-radius: 8px;
-                    border: 1px solid var(--accent-lime);
-                    margin-top: 20px;
-                    text-align: center;
-                }
-
-                .successMessage p {
-                    font-size: 1.1em;
-                    color: var(--box-text);
-                    margin: 0;
-                }
-
-                .actionButtons {
-                    display: flex;
-                    gap: 15px;
-                    justify-content: center;
-                    margin-top: 30px;
-                    flex-wrap: wrap;
-                }
-
-                .analyzeAnotherButton {
-                    background: linear-gradient(135deg, var(--accent-orange), #FF6B35);
-                    color: var(--box-bg);
-                    border: none;
-                    padding: 15px 30px;
-                    border-radius: 8px;
-                    font-size: 1.1em;
-                    font-weight: 600;
-                    cursor: pointer;
-                    transition: all 0.3s ease;
-                    font-family: "Tilt Neon", sans-serif;
-                }
-
-                .analyzeAnotherButton:hover {
-                    transform: translateY(-2px);
-                    box-shadow: 0 5px 15px rgba(252, 131, 55, 0.4);
-                }
-
-                @media (max-width: 768px) {
-                    .predictionBox {
-                        padding: 30px 20px;
-                    }
-
-                    .headerTitle {
-                        font-size: 2.2em;
-                    }
-
-                    .modelsGrid {
-                        grid-template-columns: 1fr;
-                    }
-
-                    .modelCard {
-                        padding: 15px;
-                    }
-
-                    .actionButtons {
-                        flex-direction: column;
-                        align-items: center;
-                    }
-
-                    .analyzeAnotherButton {
-                        width: 100%;
-                        max-width: 300px;
-                    }
-                }
-
-                @media (max-width: 480px) {
-                    .headerTitle {
-                        font-size: 1.8em;
-                    }
-
-                    .modelHeader {
-                        flex-direction: column;
-                        text-align: center;
-                        gap: 10px;
-                    }
-
-                    .modelInfo {
-                        text-align: center;
-                    }
-
-                    .confidenceScore {
-                        text-align: center;
-                    }
-                }
-            `}</style>
         </div>
     );
 };

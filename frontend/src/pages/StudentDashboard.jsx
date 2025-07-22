@@ -7,7 +7,11 @@ const StudentDashboard = () => {
     const navigate = useNavigate();
 
     const handleHateSpeechIdentifierClick = () => {
-        navigate('/hate-speech-identifier'); // <--- UPDATED: Navigate to the new page
+        navigate('/multi-model-prediction'); // Updated to redirect to multi-model prediction
+    };
+
+    const handleMultiModelAnalysisClick = () => {
+        navigate('/multi-model-prediction');
     };
 
     const handleGamifiedQuizClick = () => {
@@ -51,7 +55,7 @@ const StudentDashboard = () => {
                         onClick={handleHateSpeechIdentifierClick}
                     >
                         Hate Speech Identifier
-                        <span>Upload texts to analyze</span>
+                        <span>Upload texts to analyze with multiple AI models</span>
                     </button>
                     <button 
                         className={`${styles.actionButton} ${animatedButtonStyles.animatedButton}`} 

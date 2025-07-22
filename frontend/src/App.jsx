@@ -2,19 +2,24 @@ import React, { useEffect, useRef } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import LoginPage from './pages/LoginPage';
 import StudentDashboard from './pages/StudentDashboard';
-import HateSpeechIdentifier from './pages/HateSpeechIdentifier'; // <--- NEW IMPORT
-import NotFoundPage from "./pages/NotFoundPage";
-import MultiModelPrediction from './pages/MultiModelPrediction';
+import HateSpeechIdentifier from './pages/HateSpeechIdentifier';
+import NotFoundPage from './pages/NotFoundPage'; 
+import MultiModelPrediction from './pages/MultiModelPrediction'; 
 import './App.css';
-
 
 function App() {
     const canvasRef = useRef(null);
 
     useEffect(() => {
+        console.log('useEffect running'); 
+        console.log('Canvas ref:', canvasRef.current);
         // ... (Canvas animation logic remains the same) ...
         const canvas = canvasRef.current;
-        if (!canvas) return;
+        if (!canvas) {
+            console.log('Canvas not found!'); 
+            return;
+        }
+        console.log('Canvas found, starting animation');
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
 
@@ -157,10 +162,11 @@ function App() {
                 <Route path="/dashboard" element={<StudentDashboard />} />
                 <Route path="/hate-speech-identifier" element={<HateSpeechIdentifier />} /> 
                 <Route path="*" element={<NotFoundPage />} />
-                <Route path="/multi-model-prediction" element={<MultiModelPrediction />} />
+                <Route path="/multi-model-prediction" element={<MultiModelPrediction />} /> 
             </Routes>
         </div>
     );
+    
 }
 
 export default App;
