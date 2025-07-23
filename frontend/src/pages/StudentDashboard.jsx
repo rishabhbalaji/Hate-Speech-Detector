@@ -11,12 +11,11 @@ const StudentDashboard = () => {
     };
 
     const handleGamifiedQuizClick = () => {
-        navigate('/gamified-quiz'); // <--- UPDATED: Navigate to the new quiz page
+        navigate('/gamified-quiz');
     };
 
     const handleViewFullHistory = () => {
-        alert("Navigating to full history page (future feature!).");
-        // navigate('/full-history'); // Future navigation
+        navigate('/history'); // <--- UPDATED: Navigate to the new history page
     };
 
     const handleLogout = () => {
