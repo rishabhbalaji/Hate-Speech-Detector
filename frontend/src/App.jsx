@@ -5,6 +5,9 @@ import StudentDashboard from './pages/StudentDashboard';
 import HateSpeechIdentifier from './pages/HateSpeechIdentifier';
 import GamifiedQuiz from './pages/GamifiedQuiz';
 import TeacherDashboard from './pages/TeacherDashboard';
+import StudentHistory from './pages/StudentHistory';
+import TeacherLogin from './pages/TeacherLogin';
+import TeacherMenu from './pages/TeacherMenu';
 import NotFoundPage from './pages/NotFoundPage';
 import StudentPointsHistory from './pages/studentpointshistory'; // <--- NEW IMPORT
 import './App.css';
@@ -159,6 +162,9 @@ function App() {
                 <Route path="/hate-speech-identifier" element={<HateSpeechIdentifier />} />
                 <Route path="/gamified-quiz" element={<GamifiedQuiz />} />
                 <Route path="/teacher-dashboard" element={<TeacherDashboard />} />
+                <Route path="/teacher-login" element={<TeacherLogin />} />
+                <Route path="/teacher-menu" element={<TeacherMenu />} />
+                <Route path="/student-history" element={<StudentHistory />} />
                 <Route path="/history" element={<StudentPointsHistory />} /> {/* <--- NEW ROUTE */}
                 <Route path="*" element={<NotFoundPage />} />
             </Routes>

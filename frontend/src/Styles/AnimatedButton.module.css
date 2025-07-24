@@ -7,7 +7,9 @@
     --box-text: #E8E8E8; /* Very light grey */
     --accent-cyan: #1FBFCF;
     --accent-lime: #c2e812;
+    --accent-orange: #FC8337; /* Added missing orange variable */
     --shadow-color: rgba(0, 0, 0, 0.4);
+    --button-text-on-accent: #030303; /* Dark text for labels on accent colored buttons */
 }
 
 .animatedButton {
@@ -23,25 +25,43 @@
 
     /* Initial colors - these can be overridden by specific component styles */
     background-color: var(--accent-cyan);
-    color: var(--box-text);
+    color: var(--button-text-on-accent);
 
     /* Main transition properties for the button itself */
-    transition: transform 0.3s ease, box-shadow 0.3s ease, color 0.3s ease; 
+    transition: transform 0.3s ease, box-shadow 0.3s ease, color 0.3s ease;
+    
+    /* Ensure button content is above the background effect */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Ensure all button content stays above the pseudo-element */
+.animatedButton > * {
+    position: relative;
+    z-index: 2;
 }
 
 /* The pseudo-element for the CIRCLE fill effect */
 .animatedButton::before {
     content: '';
     position: absolute;
-    bottom: 0;
-    left: 0;
+    top: 50%;
+    left: 50%;
     width: 20px;
     height: 20px;
     border-radius: 50%;
-    background: linear-gradient(90deg, rgba(3, 3, 3, 1) 0%, rgba(252, 131, 55, 1) 20%, rgba(31, 191, 207, 1) 50%, rgba(194, 232, 18, 1) 80%, rgba(3, 3, 3, 1) 100%);
-    z-index: -1;
+    background: linear-gradient(45deg, 
+        rgba(3, 3, 3, 1) 0%, 
+        rgba(252, 131, 55, 1) 25%, 
+        rgba(31, 191, 207, 1) 50%, 
+        rgba(194, 232, 18, 1) 75%, 
+        rgba(3, 3, 3, 1) 100%
+    );
+    z-index: 1;
     
-    transform: translate(-50%, 50%) scale(0); /* Starts hidden, center at bottom-left corner of button */
+    transform: translate(-50%, -50%) scale(0); /* Starts hidden, centered */
     transition: transform 0.5s ease-out; /* Smooth animation for the scale */
 }
 
@@ -54,22 +74,81 @@
 
 /* Hover state for the pseudo-element - makes it fill */
 .animatedButton:hover::before {
-    transform: translate(-50%, 50%) scale(60); /* Expands to fill the entire button */
+    transform: translate(-50%, -50%) scale(50); /* Expands to fill the entire button */
 }
 
 /* Hover state for any span elements inside the button (like descriptive text) */
 .animatedButton:hover span {
-    color: var(--page-text); /* Ensure the smaller text also turns black on hover */
-    opacity: 1; /* Make it fully opaque on hover */
+    color: var(--page-text) !important; /* Ensure the smaller text also turns black on hover */
+    opacity: 1 !important; /* Make it fully opaque on hover */
 }
 
 /* Initial transition for span elements */
 .animatedButton span {
     transition: color 0.3s ease, opacity 0.3s ease; /* Smooth transition for text color and opacity */
+    position: relative;
+    z-index: 2; /* Ensure span text is above the gradient */
 }
 
 /* Active state for button press */
 .animatedButton:active {
-    transform: translateY(0);
-    box-shadow: 0 4px 10px var(--shadow-color);
+    transform: translateY(-4px) scale(1.01); /* Less lift than hover but still elevated */
+    box-shadow: 0 6px 15px var(--shadow-color);
+    transition: transform 0.1s ease, box-shadow 0.1s ease; /* Faster transition for active state */
+}
+
+/* Focus state for accessibility */
+.animatedButton:focus {
+    outline: 2px solid var(--accent-cyan);
+    outline-offset: 2px;
+}
+
+/* Disabled state */
+.animatedButton:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.animatedButton:disabled:hover {
+    transform: none;
+    box-shadow: none;
+    color: var(--button-text-on-accent);
+}
+
+.animatedButton:disabled::before {
+    display: none;
+}
+
+/* Mobile optimizations */
+@media (max-width: 768px) {
+    .animatedButton:hover {
+        /* Reduce hover effects on mobile for better performance */
+        transform: translateY(-4px) scale(1.02);
+        box-shadow: 0 8px 20px var(--shadow-color);
+    }
+    
+    .animatedButton:active {
+        transform: translateY(-2px) scale(1.01);
+    }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+    .animatedButton {
+        transition: none;
+    }
+    
+    .animatedButton::before {
+        transition: none;
+    }
+    
+    .animatedButton:hover {
+        transform: none;
+    }
+    
+    .animatedButton:active {
+        transform: none;
+    }
 }
