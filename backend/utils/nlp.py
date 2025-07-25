@@ -91,30 +91,73 @@ def preprocess_for_hate_speech(text : str) -> str:
 
 def detect_language(text : str) -> str:
     '''
-    Using the langdetect function to
-    predict the language code
+    Detects the language of the given text using langdetect.
+    Includes robust error handling and a more sensible fallback.
 
     Input args:
     - text (str) : String to be classified
 
     Return:
-    - (str) : Full name of language
+    - (str) : Full name of language, or 'Unknown' if detection fails
     '''
-    # Attemtping to performing classification
+    # Preprocess the text slightly to help langdetect, but avoid
+    processed_text = text.strip()
+
+    # If the text is too short after stripping whitespace, langdetect might fail.
+    MIN_TEXT_LENGTH_FOR_DETECTION = 10 
+
+    # Check - Is our text of suitable length?
+    if len(processed_text) < MIN_TEXT_LENGTH_FOR_DETECTION:
+        
+        # Returning unknown as cannot train
+        return 'Unknown' 
+
+    ################################################
+    #          Stage 1 - Classification            #
+    ################################################
     try:
-        code = langdetect.detect(text = text)
+        
+        # Attempt to perform classification
+        # langdetect.detect_langs returns a list of Language objects
+        detections = langdetect.detect_langs(text = processed_text)
+        
+        # Check - Was a detection made?
+        if detections:
+            
+            # Sort by probability in descending order and take the top one
+            best_detection = sorted(detections, key=lambda x: x.prob, reverse=True)[0]
+            code = best_detection.lang
+        
+        # Else, it couldn't predict, so putting as unknown
+        else:
+            
+            # If detect_langs returns an empty list, it means no language was detected confidently
+            code = 'und' # 'und' is the ISO 639-2/T code for 'Undetermined'
     
-    # If error occurs, defaulting to English as majority dataset
-    except:
-        code = 'en'
+    # Catch 1 - Unreliable language detection
+    except langdetect.lang_detect_exception.LangDetectException as e:
+        code = 'und' # Use 'und' for undetermined
+    
+    # Catch - Other general exceptions
+    except Exception as e:
+        code = 'und' # Use 'und' for undetermined
 
-    # Determining the language
+    # Determining the full language name from the code
     try:
-       lang = iso639.Language.from_part1(code).name
+        
+        # iso639.Language.from_part1 will raise a KeyError if the code is not found
+        lang = iso639.Language.from_part1(code).name
+    
+    # Catch 1 - Unknown code (such as und)
+    except KeyError:
+        # If the code is 'und' or some other unrecognised code by iso639
+        lang = 'Unknown'
+    
+    # Catch 2 - Some other errors in detection
+    except Exception as e:
+        lang = 'Unknown'
 
-    # In the event of error, defaulting to English
-    except:
-       lang = 'English'
+    # Returning the language
     return lang
 
 def preprocess_for_basic_nlp(text : str) -> str:
