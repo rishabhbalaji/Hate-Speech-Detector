@@ -7,26 +7,29 @@ const StudentDashboard = () => {
     const navigate = useNavigate();
 
     const handleHateSpeechIdentifierClick = () => {
-        navigate('/hate-speech-identifier');
+        navigate('/multi-model-prediction'); 
+    };
+
+    const handleMultiModelAnalysisClick = () => {
+        navigate('/multi-model-prediction');
     };
 
     const handleGamifiedQuizClick = () => {
-        navigate('/gamified-quiz');
+        alert("Navigate to Gamified Quiz Page");
     };
 
     const handleViewFullHistory = () => {
-        navigate('/history'); // <--- UPDATED: Navigate to the new history page
+        alert("Navigating to full history page (future feature!).");
     };
 
     const handleLogout = () => {
         alert("Logging out!");
-        navigate('/'); // Redirect to the login page
+        navigate('/'); 
     };
 
     return (
         <div className={styles.dashboardPageContainer}>
             <div className={styles.dashboardBox}>
-                {/* Top Bar for Student Info and Total Points */}
                 <div className={styles.dashboardTopBar}>
                     <div className={styles.studentInfo} onClick={handleLogout}>
                         <span className={`material-icons ${styles.identityIcon}`}>account_circle</span>
@@ -49,7 +52,7 @@ const StudentDashboard = () => {
                         onClick={handleHateSpeechIdentifierClick}
                     >
                         Hate Speech Identifier
-                        <span>Upload texts to analyze</span>
+                        <span>Upload texts to analyze with multiple AI models</span>
                     </button>
                     <button 
                         className={`${styles.actionButton} ${animatedButtonStyles.animatedButton}`} 

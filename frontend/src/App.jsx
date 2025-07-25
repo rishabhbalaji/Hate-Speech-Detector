@@ -1,18 +1,18 @@
-import React, { useEffect, useRef, useState } from 'react'; // <--- Import useState
+import React, { useEffect, useRef, useState } from 'react'; // <-- Ensure useState is imported
 import { Routes, Route } from 'react-router-dom';
 import LoginPage from './pages/LoginPage';
 import StudentDashboard from './pages/StudentDashboard';
 import HateSpeechIdentifier from './pages/HateSpeechIdentifier';
 import GamifiedQuiz from './pages/GamifiedQuiz';
 import TeacherDashboard from './pages/TeacherDashboard';
-import NotFoundPage from './pages/NotFoundPage';
+import NotFoundPage from './pages/NotFoundPage'; // <-- Ensure NotFoundPage is imported
 import StudentPointsHistory from './pages/studentpointshistory';
-import SplashScreen from './components/SplashScreen'; // <--- NEW IMPORT for SplashScreen
+import SplashScreen from './components/SplashScreen'; // <-- Ensure SplashScreen is imported
 import './App.css';
 
 function App() {
     const canvasRef = useRef(null);
-    const [showSplash, setShowSplash] = useState(true); // <--- NEW state for splash screen
+    const [showSplash, setShowSplash] = useState(true); // <-- Ensure showSplash state is here
 
     useEffect(() => {
         // ... (Canvas animation logic remains the same) ...
@@ -151,18 +151,16 @@ function App() {
         };
     }, []);
 
-    // Function to call when splash screen finishes its animation
     const handleSplashFinish = () => {
         setShowSplash(false);
     };
 
     return (
         <div className="App">
-            {showSplash && <SplashScreen onFinish={handleSplashFinish} />} {/* <--- Render SplashScreen conditionally */}
+            {showSplash && <SplashScreen onFinish={handleSplashFinish} />}
             <canvas ref={canvasRef} id="globalCanvas" className="global-canvas"></canvas> 
 
-            {/* Routes are rendered only after splash screen finishes */}
-            {!showSplash && (
+            {!showSplash && ( // <-- This conditional rendering is essential for splash screen
                 <Routes>
                     <Route path="/" element={<LoginPage />} />
                     <Route path="/dashboard" element={<StudentDashboard />} />

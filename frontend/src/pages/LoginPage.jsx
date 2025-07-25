@@ -63,7 +63,7 @@ const LoginPage = () => {
     };
 
     const handleTeacherLoginClick = () => {
-        navigate('/teacher-dashboard'); // Teacher login still goes directly to teacher dashboard
+        navigate('/teacher-login'); // Teacher login still goes directly to teacher dashboard
     };
 
     return (
