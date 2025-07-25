@@ -7,6 +7,8 @@ from models.sklearn_model import SklearnModel
 from models.gemini_generative import GeminiHateSpeechModel
 from models.ollama_generative import OllamaModel
 from models.gemini_feedback import FeedbackGenerator
+from models.bilstm_glove_model import BiLSTMGloveModel
+
 
 ############################################################
 #                   Shared Requests                        #
@@ -299,7 +301,46 @@ async def predict_ollama(
             status_code = status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail      = f"An error occurred during Ollama prediction: {str(e)}"
         )
-    
+############################################################
+#         Model 5 - BiLSTMGloveModel                       #
+#             (bilstm_glove_model.py)                      #
+############################################################
+
+bilstm_router = APIRouter()
+
+@bilstm_router.post('/predict', response_model=PredictionResponse,
+    summary='Predict hate speech with BiLSTM + GloVe model')
+async def predict_bilstm(
+    request: PredictionRequest,
+    model: BiLSTMGloveModel = Depends(get_model_dependency('bilstm_glove'))
+) -> PredictionResponse:
+    '''
+    Makes a prediction using the BiLSTM + GloVe model.
+
+    Input:
+    - request: PredictionRequest containing input text
+    - model: Loaded BiLSTMGloveModel via dependency injection
+
+    Output:
+    - PredictionResponse with prediction, probability, explanation, and input
+    '''
+    try:
+        input_text = request.text
+        probability = model.predict(input_text)
+        explanation = model.predict_text(input_text)
+
+        return PredictionResponse(
+            is_hate_speech=(probability > 0.5),
+            hate_speech_probability=probability,
+            explanation=explanation,
+            input_text=input_text
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f'An error occurred during BiLSTM prediction: {str(e)}'
+        )
+
 ############################################################
 #         Service 1 - FeedbackGenerator                    #
 ############################################################
