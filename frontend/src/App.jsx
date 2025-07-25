@@ -1,19 +1,18 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react'; // <-- Ensure useState is imported
 import { Routes, Route } from 'react-router-dom';
 import LoginPage from './pages/LoginPage';
 import StudentDashboard from './pages/StudentDashboard';
 import HateSpeechIdentifier from './pages/HateSpeechIdentifier';
 import GamifiedQuiz from './pages/GamifiedQuiz';
 import TeacherDashboard from './pages/TeacherDashboard';
-import StudentHistory from './pages/StudentHistory';
-import TeacherLogin from './pages/TeacherLogin';
-import TeacherMenu from './pages/TeacherMenu';
-import NotFoundPage from './pages/NotFoundPage';
-import StudentPointsHistory from './pages/studentpointshistory'; // <--- NEW IMPORT
+import NotFoundPage from './pages/NotFoundPage'; // <-- Ensure NotFoundPage is imported
+import StudentPointsHistory from './pages/studentpointshistory';
+import SplashScreen from './components/SplashScreen'; // <-- Ensure SplashScreen is imported
 import './App.css';
 
 function App() {
     const canvasRef = useRef(null);
+    const [showSplash, setShowSplash] = useState(true); // <-- Ensure showSplash state is here
 
     useEffect(() => {
         // ... (Canvas animation logic remains the same) ...
@@ -152,22 +151,26 @@ function App() {
         };
     }, []);
 
+    const handleSplashFinish = () => {
+        setShowSplash(false);
+    };
+
     return (
         <div className="App">
+            {showSplash && <SplashScreen onFinish={handleSplashFinish} />}
             <canvas ref={canvasRef} id="globalCanvas" className="global-canvas"></canvas> 
 
-            <Routes>
-                <Route path="/" element={<LoginPage />} />
-                <Route path="/dashboard" element={<StudentDashboard />} />
-                <Route path="/hate-speech-identifier" element={<HateSpeechIdentifier />} />
-                <Route path="/gamified-quiz" element={<GamifiedQuiz />} />
-                <Route path="/teacher-dashboard" element={<TeacherDashboard />} />
-                <Route path="/teacher-login" element={<TeacherLogin />} />
-                <Route path="/teacher-menu" element={<TeacherMenu />} />
-                <Route path="/student-history" element={<StudentHistory />} />
-                <Route path="/history" element={<StudentPointsHistory />} /> {/* <--- NEW ROUTE */}
-                <Route path="*" element={<NotFoundPage />} />
-            </Routes>
+            {!showSplash && ( // <-- This conditional rendering is essential for splash screen
+                <Routes>
+                    <Route path="/" element={<LoginPage />} />
+                    <Route path="/dashboard" element={<StudentDashboard />} />
+                    <Route path="/hate-speech-identifier" element={<HateSpeechIdentifier />} />
+                    <Route path="/gamified-quiz" element={<GamifiedQuiz />} />
+                    <Route path="/teacher-dashboard" element={<TeacherDashboard />} />
+                    <Route path="/history" element={<StudentPointsHistory />} />
+                    <Route path="*" element={<NotFoundPage />} />
+                </Routes>
+            )}
         </div>
     );
 }
