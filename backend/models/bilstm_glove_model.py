@@ -20,9 +20,9 @@ class BiLSTMGloveModel(BaseModel):
 
     def __init__(self,
                  name: str = 'BiLSTMGloveModel',
-                 vocab_path: str = 'backend/models_state/vocab.pkl',
-                 glove_path: str = 'backend/data/glove.6B.300d.txt',
-                 model_path: str = 'backend/models_state/bilstm_glove.pt',
+                 vocab_path: str = 'models_state/vocab.pkl',
+                 glove_path: str = 'data/glove.6B.300d.txt',
+                 model_path: str = 'models_state/bilstm_glove.pt',
                  embedding_dim: int = 300,
                  hidden_dim: int = 128):
         '''
