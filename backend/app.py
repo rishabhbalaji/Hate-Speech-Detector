@@ -26,7 +26,7 @@ from models.hf_generative import HuggingFaceGenerative
 from models.gemini_generative import GeminiHateSpeechModel
 from models.ollama_generative import OllamaModel
 from models.gemini_feedback import FeedbackGenerator
-from models.bilstm_glove_model import BiLSTMGloveModel
+#from models.bilstm_glove_model import BiLSTMGloveModel
 
 from models.api import (
     load_model, hf_generative_router,
@@ -158,10 +158,10 @@ async def lifespan(app: FastAPI):
         print(f"Ollama model '{ollama_model.name}' initialized and injected.")
 
         # Model 5: Load the BiLSTM + GloVe model
-        bilstm_model = BiLSTMGloveModel(name='BiLSTM_GloVe')
-        bilstm_model.load('models_state/bilstm_glove.pt')
-        load_model('bilstm_glove', bilstm_model)
-        print(f"Bilstm model '{bilstm_model.name}' loaded and injected.")
+        #bilstm_model = BiLSTMGloveModel(name='BiLSTM_GloVe')
+        #bilstm_model.load('models_state/bilstm_glove.pt')
+        #load_model('bilstm_glove', bilstm_model)
+        #print(f"Bilstm model '{bilstm_model.name}' loaded and injected.")
 
         # Service 1: Feedback generator
         feedback_generator = FeedbackGenerator(name = 'feedback_generator', api_key = gemini_api_key)
@@ -276,9 +276,9 @@ app.include_router(
 )
 
 # Add BiLSTM GloVe router
-app.include_router(
-    bilstm_router,
-    prefix = '/bilstm',
-    tags   = ['BiLSTM-GloVe Model']
-)
+#app.include_router(
+#    bilstm_router,
+#    prefix = '/bilstm',
+#    tags   = ['BiLSTM-GloVe Model']
+#)
 
