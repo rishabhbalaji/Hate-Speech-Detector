@@ -1,69 +1,68 @@
-import React, { useState } from 'react'; // Import useState
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styles from './LoginPage.module.css';
 import animatedButtonStyles from '../styles/AnimatedButton.module.css';
+import config from '../config';
 
 const LoginPage = () => {
     const navigate = useNavigate();
-    // Re-introduce states for login form
-    const [loginMode, setLoginMode] = useState('initial'); // 'initial', 'student', 'teacher'
+    const [loginMode, setLoginMode] = useState('initial');
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [errorMessage, setErrorMessage] = useState('');
-    const [isLoading, setIsLoading] = useState(false); // For loading state during login
+    const [isLoading, setIsLoading] = useState(false);
 
     const handleLoginSubmit = async (e) => {
-        e.preventDefault(); // Prevent default form submission
-        setErrorMessage(''); // Clear previous errors
-        setIsLoading(true); // Start loading
+        e.preventDefault();
+        setErrorMessage('');
+        setIsLoading(true);
 
-        // Prepare data as x-www-form-urlencoded, as FastAPI's OAuth2PasswordRequestForm expects this
         const formData = new URLSearchParams();
         formData.append('username', username);
         formData.append('password', password);
 
         try {
-            const response = await fetch('http://localhost:8000/token', {
+            const response = await fetch(`${config.API_BASE_URL}/token`, {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded', // Important for OAuth2PasswordRequestForm
+                    'Content-Type': 'application/x-www-form-urlencoded',
                 },
                 body: formData.toString(),
             });
 
-            setIsLoading(false); // End loading
+            setIsLoading(false);
 
             if (response.ok) {
                 const data = await response.json();
                 console.log('Login successful:', data);
-                // Store access token (e.g., in localStorage)
                 localStorage.setItem('access_token', data.access_token);
                 localStorage.setItem('token_type', data.token_type);
 
                 alert('Login Successful! Navigating to dashboard.');
-                navigate('/dashboard'); // Navigate on successful login
+                // For student login, always go to student dashboard for now
+                navigate('/dashboard'); 
             } else {
                 const errorData = await response.json();
                 console.error('Login failed:', errorData);
                 setErrorMessage(errorData.detail || 'Login failed. Please check your credentials.');
             }
         } catch (error) {
-            setIsLoading(false); // End loading
+            setIsLoading(false);
             console.error('Network error during login:', error);
             setErrorMessage('Network error. Could not connect to the server.');
         }
     };
 
-    // Update role button click handlers
     const handleStudentLoginClick = () => {
-        setLoginMode('student'); // Show form for student login
-        setUsername(''); // Clear fields when switching mode
+        setLoginMode('student');
+        setUsername('');
         setPassword('');
         setErrorMessage('');
     };
 
+    // --- UPDATED: Teacher Login now goes to a dedicated TeacherLogin page ---
     const handleTeacherLoginClick = () => {
-        navigate('/teacher-login'); // Teacher login still goes directly to teacher dashboard
+        navigate('/teacher-login'); // <--- CHANGE: Navigate to the specific teacher login page
     };
 
     return (
@@ -72,25 +71,22 @@ const LoginPage = () => {
                 <h1 className={styles.title}>Welcome to Speech Engine</h1>
                 <p className={styles.subtitle}>Choose your login type:</p>
 
-                {/* Conditional rendering based on loginMode state */}
                 {loginMode === 'initial' ? (
-                    // --- Initial View: Role Selection Buttons ---
                     <div className={styles.roleSelection}>
                         <button 
                             className={`${styles.roleButton} ${animatedButtonStyles.animatedButton}`} 
-                            onClick={handleStudentLoginClick} // Now shows form
+                            onClick={handleStudentLoginClick}
                         >
                             Student Login
                         </button>
                         <button 
                             className={`${styles.roleButton} ${animatedButtonStyles.animatedButton}`} 
-                            onClick={handleTeacherLoginClick} // Still goes directly to Teacher Dashboard
+                            onClick={handleTeacherLoginClick}
                         >
                             Teacher Login
                         </button>
                     </div>
                 ) : (
-                    // --- Username/Password Form View (shown after role selection) ---
                     <form onSubmit={handleLoginSubmit} className={styles.loginForm}>
                         <p className={styles.formInstruction}>
                             Please enter your credentials as a {loginMode}:

@@ -1,26 +1,72 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styles from './TeacherMenu.module.css';
 import animatedButtonStyles from '../styles/AnimatedButton.module.css';
+import config from '../config';
 
 const TeacherMenu = () => {
     const navigate = useNavigate();
+    const [teacherName, setTeacherName] = useState('Teacher');
+    const [teacherId, setTeacherId] = useState('N/A');
 
-    // Navigation handlers
-    const handleTeacherDashboard = () => {
-        console.log("Navigating to Teacher Dashboard");
-        navigate('/teacher-dashboard');
+    useEffect(() => {
+        const fetchTeacherInfo = async () => {
+            const accessToken = localStorage.getItem('access_token');
+            if (!accessToken) {
+                console.warn('No access token found for teacher menu. Redirecting to login.');
+                navigate('/login');
+                return;
+            }
+            try {
+                const response = await fetch(`${config.API_BASE_URL}/users/me`, {
+                    headers: { 'Authorization': `Bearer ${accessToken}` }
+                });
+                if (response.ok) {
+                    const userData = await response.json();
+                    if (userData.admin) {
+                        setTeacherName(userData.first_name || userData.username);
+                        setTeacherId(userData.username);
+                        localStorage.setItem('teacherName', userData.first_name || userData.username);
+                        localStorage.setItem('teacherId', userData.username);
+                    } else {
+                        alert('Access Denied: Only administrators can view the Teacher Portal.');
+                        localStorage.removeItem('access_token');
+                        localStorage.removeItem('token_type');
+                        navigate('/');
+                    }
+                } else {
+                    alert('Failed to load teacher info. Please log in again.');
+                    localStorage.removeItem('access_token');
+                    localStorage.removeItem('token_type');
+                    navigate('/');
+                }
+            } catch (error) {
+                console.error('Error fetching teacher info:', error);
+                alert('Network error fetching teacher info. Please try again.');
+                localStorage.removeItem('access_token');
+                localStorage.removeItem('token_type');
+                navigate('/');
+            }
+        };
+
+        fetchTeacherInfo();
+    }, [navigate]);
+
+    const handleRegisterUser = () => {
+        navigate('/teacher-dashboard'); // This is where the registration form is
     };
 
-    const handleStudentHistory = () => {
-        console.log("Navigating to Student History");
-        navigate('/student-history');
+    const handleViewStudentHistory = () => {
+        navigate('/teacher-students'); // <--- UPDATED: Navigate to the new TeacherStudentList page
     };
 
     const handleLogout = () => {
-        console.log("Logging out from Teacher Menu");
-        // Add any logout logic here (clear tokens, etc.)
-        navigate('/'); // Navigate back to main page or login page
+        alert("Logging out from Teacher Portal!");
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('token_type');
+        localStorage.removeItem('teacherName');
+        localStorage.removeItem('teacherId');
+        navigate('/');
     };
 
     return (
@@ -28,36 +74,40 @@ const TeacherMenu = () => {
             <div className={styles.dashboardBox}>
                 <div className={styles.dashboardTopBar}>
                     <div className={styles.studentInfo} onClick={handleLogout}>
-                        <span className={`material-icons ${styles.identityIcon}`}>account_circle</span>
+                        <span className={`material-icons ${styles.identityIcon}`}>admin_panel_settings</span>
                         <div className={styles.studentText}>
-                            <span className={styles.studentName}>Dr. Sarah Wilson</span>
-                            <span className={styles.studentNumber}>Teacher ID: T2025001</span>
+                            <span className={styles.studentName}>Welcome, {teacherName}</span>
+                            <span className={styles.studentNumber}>ID: {teacherId}</span>
                         </div>
                     </div>
                     <div className={styles.totalPoints}>
-                        Status: <span className={styles.pointsValue}>Active</span>
+                        Status: <span className={styles.pointsValue}>Online</span>
                     </div>
                 </div>
 
                 <h1 className={styles.dashboardTitle}>Teacher Portal</h1>
-                <p className={styles.dashboardSubtitle}>Manage your classroom and monitor student progress.</p>
+                <p className={styles.dashboardSubtitle}>Manage users and monitor educational progress.</p>
 
                 <div className={styles.dashboardActions}>
                     <button 
                         className={`${styles.actionButton} ${animatedButtonStyles.animatedButton}`} 
-                        onClick={handleTeacherDashboard}
+                        onClick={handleRegisterUser}
                     >
-                        <div className={styles.actionButtonTitle}>Teacher Dashboard</div>
-                        <div className={styles.actionButtonDescription}>View analytics and manage classroom settings</div>
+                        <div className={styles.actionButtonTitle}>Register New Students</div>
+                        <div className={styles.actionButtonDescription}>Create new accounts for students.</div>
                     </button>
                     <button 
                         className={`${styles.actionButton} ${animatedButtonStyles.animatedButton}`} 
-                        onClick={handleStudentHistory}
+                        onClick={handleViewStudentHistory}
                     >
-                        <div className={styles.actionButtonTitle}>Student History</div>
-                        <div className={styles.actionButtonDescription}>Review all student activities and progress</div>
+                        <div className={styles.actionButtonTitle}>View All Students</div>
+                        <div className={styles.actionButtonDescription}>Access a list of all students and their detailed history.</div>
                     </button>
                 </div>
+
+                <button type="button" className={styles.backButton} onClick={handleLogout}>
+                    ← Logout
+                </button>
             </div>
         </div>
     );
