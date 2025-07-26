@@ -7,19 +7,19 @@ const StudentDashboard = () => {
     const navigate = useNavigate();
 
     const handleHateSpeechIdentifierClick = () => {
-        navigate('/multi-model-prediction'); 
+        navigate('/hate-speech-identifier'); 
     };
 
     const handleMultiModelAnalysisClick = () => {
-        navigate('/multi-model-prediction');
+        navigate('/hate-speech-identifier');
     };
 
     const handleGamifiedQuizClick = () => {
-        alert("Navigate to Gamified Quiz Page");
+        navigate('/gamified-quiz')
     };
 
     const handleViewFullHistory = () => {
-        alert("Navigating to full history page (future feature!).");
+        navigate('/history')
     };
 
     const handleLogout = () => {
@@ -97,5 +97,4 @@ const StudentDashboard = () => {
         </div>
     );
 };
-
 export default StudentDashboard;

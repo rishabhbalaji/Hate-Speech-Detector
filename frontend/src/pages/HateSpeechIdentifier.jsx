@@ -1,74 +1,119 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react'; 
 import { useNavigate } from 'react-router-dom';
 import styles from './HateSpeechIdentifier.module.css';
 import animatedButtonStyles from '../styles/AnimatedButton.module.css';
+import config from '../config';
 
 const HateSpeechIdentifier = () => {
     const navigate = useNavigate();
     const [inputText, setInputText] = useState(
-        "Some people are just naturally inferior due to their background." // Pre-populated text
+        "Some people are just naturally inferior due to their background."
     );
-    const [isHateSpeech, setIsHateSpeech] = useState(null); // null, 'yes', or 'no'
+    const [isHateSpeech, setIsHateSpeech] = useState(null);
     const [reasoning, setReasoning] = useState('');
     
-    // State for managing results display
     const [showResults, setShowResults] = useState(false);
     const [aiClassification, setAiClassification] = useState(null);
     const [aiExplanation, setAiExplanation] = useState('');
     const [feedbackMessage, setFeedbackMessage] = useState('');
-    const [isLoading, setIsLoading] = useState(false); // For loading state
+    const [isLoading, setIsLoading] = useState(false);
+    const [errorMessage, setErrorMessage] = useState('');
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
+const handleSubmit = async (e) => {
+    e.preventDefault();
 
-        if (isHateSpeech === null) {
-            alert("Please select whether you think the text is hate speech or not.");
+    if (isHateSpeech === null) {
+        setErrorMessage("Please select whether you think the text is hate speech or not.");
+        return;
+    }
+    if (!reasoning.trim()) {
+        setErrorMessage("Please provide your reasoning.");
+        return;
+    }
+
+    setIsLoading(true);
+    setErrorMessage('');
+
+    try {
+        const accessToken = localStorage.getItem('access_token');
+        if (!accessToken) {
+            setErrorMessage('Authentication error. Please log in again.');
+            setIsLoading(false);
             return;
         }
-        if (!reasoning.trim()) {
-            alert("Please provide your reasoning.");
-            return;
+
+        // --- Step 1: Get the initial AI prediction ---
+        const predictionResponse = await fetch(`${config.API_BASE_URL}/gemini/predict`, {
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${accessToken}`
+            },
+            body: JSON.stringify({ text: inputText })
+        });
+
+        const predictionData = await predictionResponse.json();
+        if (!predictionResponse.ok) {
+            throw new Error(predictionData.detail || 'Failed to get a prediction from the AI model.');
         }
 
-        setIsLoading(true); // Start loading
+        // --- Step 2: Get personalized feedback based on the prediction ---
+        const feedbackResponse = await fetch(`${config.API_BASE_URL}/feedback/generate`, {
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${accessToken}`
+            },
+            body: JSON.stringify({
+                student_prediction: isHateSpeech === 'yes',
+                student_explanation: reasoning,
+                ai_prediction: predictionData.is_hate_speech,
+                ai_explanation: predictionData.explanation
+            })
+        });
 
-        // Simulate API call to backend (replace with actual fetch later)
-        await new Promise(resolve => setTimeout(resolve, 5000)); // Simulate network delay
-
-        // --- SIMULATED AI RESPONSE LOGIC ---
-        // For demonstration, let's make the AI sometimes agree, sometimes disagree
-        const aiResponseIsHateSpeech = Math.random() > 0.5 ? 'yes' : 'no'; // Random AI response
-        let aiExp = "";
-        let feedback = "";
-
-        if (aiResponseIsHateSpeech === 'yes') {
-            aiExp = "The AI model identified phrases implying inherent negativity and discrimination based on group affiliation.";
-        } else {
-            aiExp = "The AI model did not flag this text as hate speech. While it contains negative language, it lacks direct incitement to violence or specific targeting of a protected group in a demeaning manner, based on its current training.";
+        const feedbackData = await feedbackResponse.json();
+        if (!feedbackResponse.ok) {
+            throw new Error(feedbackData.detail || 'Failed to generate feedback.');
         }
 
-        if (isHateSpeech === aiResponseIsHateSpeech) {
-            feedback = "Excellent! Your understanding aligns with the AI's analysis.";
-            if (isHateSpeech === 'yes') feedback += " This phrase often targets individuals based on their origins.";
-            else feedback += " You correctly identified that this isn't hate speech as per current classification standards.";
-        } else {
-            feedback = "Interesting! Your classification differs from the AI's. Let's look closer.";
-        }
-        // --- END SIMULATED AI RESPONSE LOGIC ---
+        // --- Step 3: Log the complete interaction to history ---
+        await fetch(`${config.API_BASE_URL}/history/`, {
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${accessToken}`
+            },
+            body: JSON.stringify({
+                text: inputText,
+                human_prediction: isHateSpeech === 'yes',
+                ai_prediction: predictionData.is_hate_speech,
+                human_explanation: reasoning,
+                ai_explanation: predictionData.explanation,
+                probability: predictionData.hate_speech_probability
+            })
+        });
 
-        setAiClassification(aiResponseIsHateSpeech);
-        setAiExplanation(aiExp);
-        setFeedbackMessage(feedback);
-        setIsLoading(false); // End loading
-        setShowResults(true); // Show results section
-    };
+        // --- Step 4: Update the UI with all the new data ---
+        setAiClassification(predictionData.is_hate_speech ? 'yes' : 'no');
+        setAiExplanation(predictionData.explanation);
+        setFeedbackMessage(feedbackData.feedback_text); // Use the new feedback from the API
+        setShowResults(true);
+
+    } catch (error) {
+        console.error('API call error:', error);
+        setErrorMessage(`Error during analysis: ${error.message}`);
+        setShowResults(false);
+    } finally {
+        setIsLoading(false);
+    }
+};
 
     const handleGoBack = () => {
-        navigate('/dashboard'); // Navigate back to the Student Dashboard
+        navigate('/dashboard');
     };
 
     const handleAnalyzeAnother = () => {
-        // Reset form for new analysis
         setInputText("Some people are just naturally inferior due to their background.");
         setIsHateSpeech(null);
         setReasoning('');
@@ -76,6 +121,7 @@ const HateSpeechIdentifier = () => {
         setAiClassification(null);
         setAiExplanation('');
         setFeedbackMessage('');
+        setErrorMessage('');
     };
 
     return (
@@ -86,13 +132,14 @@ const HateSpeechIdentifier = () => {
                     Evaluate the provided text and explain your reasoning.
                 </p>
 
+                {errorMessage && <p className={styles.errorMessage}>{errorMessage}</p>}
+
                 {isLoading ? (
                     <div className={styles.loadingState}>
                         <div className={styles.spinner}></div>
                         <p>Analyzing your text...</p>
                     </div>
                 ) : showResults ? (
-                    // --- RESULTS DISPLAY ---
                     <div className={styles.resultsSection}>
                         <div className={styles.resultGroup}>
                             <h3 className={styles.resultTitle}>Text Analyzed:</h3>
@@ -135,7 +182,6 @@ const HateSpeechIdentifier = () => {
                         </button>
                     </div>
                 ) : (
-                    // --- INPUT FORM ---
                     <form onSubmit={handleSubmit} className={styles.analysisForm}>
                         <div className={styles.inputGroup}>
                             <label htmlFor="inputText" className={styles.label}>Text to Analyze:</label>

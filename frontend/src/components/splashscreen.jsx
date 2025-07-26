@@ -17,7 +17,7 @@ const SplashScreen = ({ onFinish }) => {
   useEffect(() => {
     // Timers for fade-out and completion of splash screen
     const timer = setTimeout(() => setFade(true), 1400); // Start fade-out after 1.4s
-    const finishTimer = setTimeout(() => onFinish && onFinish(), 10000); // Call onFinish after 2.1s (0.7s fade + 1.4s)
+    const finishTimer = setTimeout(() => onFinish && onFinish(), 2100); // Call onFinish after 2.1s (0.7s fade + 1.4s)
     return () => {
       clearTimeout(timer);
       clearTimeout(finishTimer);

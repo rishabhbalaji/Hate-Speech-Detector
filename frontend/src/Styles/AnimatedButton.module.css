@@ -1,154 +1,90 @@
-/* This file contains shared styles for buttons with hover animations */
+/* frontend/src/styles/AnimatedButton.module.css */
 
-/* Re-import color variables or ensure they are globally accessible */
-/* For now, we'll put a placeholder. Ideally, these would be in a global theme file or directly in :root of index.css */
+/* Color Variables (from your project's palette) */
 :root {
-    --page-text: #030303; /* Very dark grey */
-    --box-text: #E8E8E8; /* Very light grey */
+    --page-bg: #E8E8E8;
+    --page-text: #030303; /* Used for dark text */
+    --box-bg: #030303; /* Used for dark elements */
+    --box-text: #E8E8E8; /* Used for light text */
+    --accent-orange: #FC8337;
     --accent-cyan: #1FBFCF;
     --accent-lime: #c2e812;
-    --accent-orange: #FC8337; /* Added missing orange variable */
     --shadow-color: rgba(0, 0, 0, 0.4);
-    --button-text-on-accent: #030303; /* Dark text for labels on accent colored buttons */
+    
+    /* New specific colors for this button style, mapped to our palette */
+    --button-gradient-start: var(--accent-orange); /* Starting color for gradient */
+    --button-gradient-end: var(--box-bg); /* Darker end color for gradient (almost black) */
+    --button-text-color: var(--box-text); /* Light text color */
+    --button-border-color: var(--accent-lime); /* Accent lime for border/highlights */
+    --button-shine-color: rgba(255, 255, 255, 0.2); /* White shine, with transparency */
+    --button-hover-shadow-color: rgba(255, 98, 0, 0.4); /* Orange-based shadow on hover */
 }
 
 .animatedButton {
     /* Core button layout and initial styling */
-    position: relative;
-    overflow: hidden; /* Hides the pseudo-element until it expands */
-    z-index: 1; /* Ensures button content stays above the fill layer */
+    padding: 15px 30px; /* Default padding, can be overridden */
+    font-size: 1.1em; /* Default font size, can be overridden */
+    font-weight: 600;
     cursor: pointer;
     border: none;
-    border-radius: 12px; /* A default border-radius, can be overridden */
-    font-weight: 600;
+    border-radius: 8px; /* Default border-radius, can be overridden */
     box-sizing: border-box;
 
-    /* Initial colors - these can be overridden by specific component styles */
-    background-color: var(--accent-cyan);
-    color: var(--button-text-on-accent);
-
-    /* Main transition properties for the button itself */
-    transition: transform 0.3s ease, box-shadow 0.3s ease, color 0.3s ease;
+    /* Base colors and gradients for the primary button style */
+    background: linear-gradient(90deg, var(--button-gradient-start) 0%, var(--button-gradient-end) 100%);
+    color: var(--button-text-color);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4); /* General shadow from palette */
     
-    /* Ensure button content is above the background effect */
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-}
+    /* Font from our standard */
+    font-family: "Red Hat Text", sans-serif;
 
-/* Ensure all button content stays above the pseudo-element */
-.animatedButton > * {
+    /* Essential for shine animation */
     position: relative;
-    z-index: 2;
+    overflow: hidden;
+    z-index: 1;
+
+    /* Base transitions */
+    transition: transform 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
 }
 
-/* The pseudo-element for the CIRCLE fill effect */
+/* The shine effect pseudo-element */
 .animatedButton::before {
     content: '';
     position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: linear-gradient(45deg, 
-        rgba(3, 3, 3, 1) 0%, 
-        rgba(252, 131, 55, 1) 25%, 
-        rgba(31, 191, 207, 1) 50%, 
-        rgba(194, 232, 18, 1) 75%, 
-        rgba(3, 3, 3, 1) 100%
-    );
-    z-index: 1;
-    
-    transform: translate(-50%, -50%) scale(0); /* Starts hidden, centered */
-    transition: transform 0.5s ease-out; /* Smooth animation for the scale */
+    top: 0;
+    left: -100%; /* Start off-screen to the left */
+    width: 100%;
+    height: 100%;
+    /* Gradient for the shine effect - from transparent to white and back */
+    background: linear-gradient(90deg, transparent, var(--button-shine-color), transparent);
+    transition: left 0.6s ease-out; /* Animation for the shine */
+    z-index: -1; /* Place behind button content */
 }
 
 /* Hover state for the button */
 .animatedButton:hover {
-    transform: translateY(-8px) scale(1.03); /* Lifts and scales up the button itself */
-    box-shadow: 0 12px 25px var(--shadow-color); /* Larger shadow */
-    color: var(--page-text); /* Change main button text color on hover */
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px var(--button-hover-shadow-color); /* Enhanced shadow on hover */
+    color: var(--button-text-color); /* Keep text light */
 }
 
-/* Hover state for the pseudo-element - makes it fill */
+/* Shine animation on hover */
 .animatedButton:hover::before {
-    transform: translate(-50%, -50%) scale(50); /* Expands to fill the entire button */
-}
-
-/* Hover state for any span elements inside the button (like descriptive text) */
-.animatedButton:hover span {
-    color: var(--page-text) !important; /* Ensure the smaller text also turns black on hover */
-    opacity: 1 !important; /* Make it fully opaque on hover */
-}
-
-/* Initial transition for span elements */
-.animatedButton span {
-    transition: color 0.3s ease, opacity 0.3s ease; /* Smooth transition for text color and opacity */
-    position: relative;
-    z-index: 2; /* Ensure span text is above the gradient */
+    left: 100%; /* Make the shine slide across */
 }
 
 /* Active state for button press */
 .animatedButton:active {
-    transform: translateY(-4px) scale(1.01); /* Less lift than hover but still elevated */
-    box-shadow: 0 6px 15px var(--shadow-color);
-    transition: transform 0.1s ease, box-shadow 0.1s ease; /* Faster transition for active state */
+    transform: translateY(0);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4); /* Revert shadow on click */
 }
 
-/* Focus state for accessibility */
-.animatedButton:focus {
-    outline: 2px solid var(--accent-cyan);
-    outline-offset: 2px;
+/* Styling for any span elements inside the button (like descriptive text) */
+.animatedButton span {
+    transition: color 0.3s ease, opacity 0.3s ease; /* Smooth transition for text color and opacity */
 }
 
-/* Disabled state */
-.animatedButton:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-    transform: none;
-    box-shadow: none;
-}
-
-.animatedButton:disabled:hover {
-    transform: none;
-    box-shadow: none;
-    color: var(--button-text-on-accent);
-}
-
-.animatedButton:disabled::before {
-    display: none;
-}
-
-/* Mobile optimizations */
-@media (max-width: 768px) {
-    .animatedButton:hover {
-        /* Reduce hover effects on mobile for better performance */
-        transform: translateY(-4px) scale(1.02);
-        box-shadow: 0 8px 20px var(--shadow-color);
-    }
-    
-    .animatedButton:active {
-        transform: translateY(-2px) scale(1.01);
-    }
-}
-
-/* Reduced motion support */
-@media (prefers-reduced-motion: reduce) {
-    .animatedButton {
-        transition: none;
-    }
-    
-    .animatedButton::before {
-        transition: none;
-    }
-    
-    .animatedButton:hover {
-        transform: none;
-    }
-    
-    .animatedButton:active {
-        transform: none;
-    }
+.animatedButton:hover span {
+    color: var(--button-text-color); /* Keep text light on hover */
+    opacity: 1;
 }
