@@ -36,6 +36,8 @@ df_data = pd.read_csv(path_data).sample(250)
 y_true = df_data['y'].values
 X      = df_data['X'].values
 
+print(model.predict(model.preprocess(text = X[0])))
+
 # Making predictions
 y_pred = [1 if model.predict(model.preprocess(text = x)) > 0.5 else 0 for x in X]
 
