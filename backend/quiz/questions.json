@@ -2,23 +2,23 @@
     {
       "text": "What is hate speech?",
       "options": [
-        "A. A funny joke",
+        "A. A news report",
         "B. A compliment",
         "C. Speech that spreads hate or discrimination toward a group",
-        "D. A news report"
+        "D. A funny joke"
       ],
-      "correct": "A",
+      "correct": "C",
       "level": "e"
     },
     {
       "text": "Which of the following is an example of hate speech?",
       "options": [
-        "A. Asking someone’s name",
+        "A. Wishing someone a good day",
         "B. Insulting someone based on their religion",
-        "C. Wishing someone a good day",
+        "C. Asking someone’s name",
         "D. Telling a story"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "e"
     },
     {
@@ -29,7 +29,7 @@
         "C. social media",
         "D. Textbooks"
       ],
-      "correct": "A",
+      "correct": "C",
       "level": "e"
     },
     {
@@ -40,7 +40,7 @@
         "C. Ethnic minorities",
         "D. Tourists"
       ],
-      "correct": "A",
+      "correct": "C",
       "level": "e"
     },
     {
@@ -51,7 +51,7 @@
         "C. It can cause emotional and physical harm",
         "D. It’s entertaining"
       ],
-      "correct": "A",
+      "correct": "C",
       "level": "e"
     },
     {
@@ -62,7 +62,7 @@
         "C. Only on weekends",
         "D. Only in cities"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "e"
     },
     {
@@ -73,7 +73,7 @@
         "C. Only the government",
         "D. Only teachers"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "e"
     },
     {
@@ -84,7 +84,7 @@
         "C. Sports club",
         "D. Cafeteria"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "e"
     },
     {
@@ -95,29 +95,29 @@
         "C. Only if it’s online",
         "D. Only if it’s serious"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "e"
     },
     {
-      "text": "Which social media is known for hate speech issues?",
+      "text": "Which of the following is a respectful disagreement?",
       "options": [
-        "A. Google Maps",
-        "B. Instagram",
-        "C. Twitter",
-        "D. Duolingo"
+        "A. You're dumb for thinking that!",
+        "B. I disagree, but I see your point",
+        "C. Your opinion is trash",
+        "D. Nobody cares what you think."
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "e"
     },
     {
-      "text": "Hate speech includes:",
+      "text": "Hate speech in social media includes:",
       "options": [
         "A. Dance performances",
         "B. Disrespectful memes targeting a group",
         "C. Watching movies",
         "D. Drinking coffee"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "e"
     },
     {
@@ -128,7 +128,7 @@
         "C. Call it out and educate others",
         "D. Make jokes"
       ],
-      "correct": "A",
+      "correct": "C",
       "level": "e"
     },
     {
@@ -139,7 +139,7 @@
         "C. Discriminatory",
         "D. Motivating"
       ],
-      "correct": "A",
+      "correct": "C",
       "level": "e"
     },
     {
@@ -150,7 +150,7 @@
         "C. Respectfully express your views",
         "D. Walk away angrily"
       ],
-      "correct": "A",
+      "correct": "C",
       "level": "e"
     },
     {
@@ -161,7 +161,7 @@
         "C. No, they can be harmful",
         "D. Yes, if popular"
       ],
-      "correct": "A",
+      "correct": "C",
       "level": "e"
     },
     {
@@ -172,18 +172,18 @@
         "C. How to prevent and respond to it",
         "D. How to ignore it"
       ],
-      "correct": "A",
+      "correct": "C",
       "level": "e"
     },
     {
-      "text": "Why do people sometimes use hate speech online?",
+      "text": "Why is it important to understand hate speech?",
       "options": [
-        "A. To look cool",
-        "B. To make friends",
-        "C. Because they think there are no consequences",
-        "D. To study"
+        "A. To make more jokes",
+        "B. To hurt others back",
+        "C. To prevent and stop it",
+        "D. To ignore "
       ],
-      "correct": "A",
+      "correct": "C",
       "level": "e"
     },
     {
@@ -205,40 +205,40 @@
         "C. Support them and report it",
         "D. Share it more"
       ],
-      "correct": "A",
+      "correct": "C",
       "level": "e"
     },
     {
-      "text": "What percentage of teenagers say they’ve seen hate speech online?",
+      "text": "What does respectful online behavior include?",
       "options": [
-        "A. 10%",
-        "B. 25%",
-        "C. 40%",
-        "D. 70%"
+        "A. Threatening others",
+        "B. Spreading kindness",
+        "C. Using slurs",
+        "D. Posting offensive memes"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "m"
     },
     {
-      "text": "Which online platform is often reported to have high levels of hate speech?",
+      "text": "Who is responsible for reducing hate speech?",
       "options": [
-        "A. Pinterest",
-        "B. Twitter/X",
-        "C. Google Maps",
-        "D. LinkedIn"
+        "A. Only adults",
+        "B. Only police",
+        "C. Everyone",
+        "D. Only teacher"
       ],
-      "correct": "A",
+      "correct": "C",
       "level": "m"
     },
     {
-      "text": "Hate speech laws vary from country to country. Which country has strong laws against hate speech in media and online?",
+      "text": "What is “dog-whistle politics” in the context of hate speech?",
       "options": [
-        "A. Japan",
-        "B. Germany",
-        "C. USA",
-        "D. Australia"
+        "A. Loud public hate speech",
+        "B.  Indirect coded language to incite bias",
+        "C. Memes targeting politicians",
+        "D. Whistleblowing online abuse"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "m"
     },
     {
@@ -249,7 +249,7 @@
         "C. Sharing news",
         "D. Talking about hobbies"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "m"
     },
     {
@@ -260,7 +260,7 @@
         "C. UNICEF",
         "D. NASA"
       ],
-      "correct": "A",
+      "correct": "C",
       "level": "m"
     },
     {
@@ -271,7 +271,7 @@
         "C. Ageism",
         "D. Ableism"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "m"
     },
     {
@@ -282,7 +282,7 @@
         "C. Letting students sort it out",
         "D. Banning all social media"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "m"
     },
     {
@@ -293,7 +293,7 @@
         "C. Hate speech is always allowed",
         "D. There’s no legal control"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "m"
     },
     {
@@ -304,7 +304,7 @@
         "C. Banning debates",
         "D. Avoiding group work"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "m"
     },
     {
@@ -315,7 +315,7 @@
         "C. When online systems accidentally spread hateful content",
         "D. A computer crash"
       ],
-      "correct": "A",
+      "correct": "C",
       "level": "m"
     },
     {
@@ -326,7 +326,7 @@
         "C. Traffic violation",
         "D. Skipping homework"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "m"
     },
     {
@@ -337,7 +337,7 @@
         "C. It's expensive",
         "D. It's easily deleted"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "m"
     },
     {
@@ -348,7 +348,7 @@
         "C. Saving it",
         "D. Ignoring forever"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "m"
     },
     {
@@ -359,7 +359,7 @@
         "C. A style of music",
         "D. A news app"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "m"
     },
     {
@@ -370,16 +370,16 @@
         "C. Makes people stronger",
         "D. No effect"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "m"
     },
     {
       "text": "What is the difference between bullying and hate speech?",
       "options": [
-        "A. Hate speech targets a group’s identity",
-        "B. Bullying is always online",
-        "C. Hate speech is only for jokes",
-        "D. No difference"
+        "A. Bullying is often personal, while hate speech targets group identity",
+        "B. Bullying and hate speech are always the same",
+        "C. Hate speech is always physical, bullying is always verbal",
+        "D. Bullying only happens at school, hate speech only happens online"
       ],
       "correct": "A",
       "level": "m"
@@ -392,18 +392,18 @@
         "C. Supporting the victim and informing adults",
         "D. Taking a video secretly"
       ],
-      "correct": "A",
+      "correct": "C",
       "level": "m"
     },
     {
-      "text": "Why do people sometimes not report hate speech?",
+      "text": "What’s the main purpose of counterspeech?",
       "options": [
-        "A. They think it’s wrong",
-        "B. Fear of being targeted",
-        "C. They love rules",
-        "D. They want rewards"
+        "A. Encourage trolls",
+        "B. Escalate online fights",
+        "C. Respond to hate with facts or empathy",
+        "D. Block all comments"
       ],
-      "correct": "A",
+      "correct": "C",
       "level": "m"
     },
     {
@@ -414,7 +414,7 @@
         "C. More discrimination and division",
         "D. Better humor"
       ],
-      "correct": "A",
+      "correct": "C",
       "level": "m"
     },
     {
@@ -436,7 +436,7 @@
         "C. 2021",
         "D. 2013"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "h"
     },
     {
@@ -447,7 +447,7 @@
         "C. Article 24",
         "D. Article 3"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "h"
     },
     {
@@ -458,7 +458,7 @@
         "C. 40%",
         "D. 62%"
       ],
-      "correct": "A",
+      "correct": "D",
       "level": "h"
     },
     {
@@ -491,7 +491,7 @@
         "C. Snapchat",
         "D. Reddit"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "h"
     },
     {
@@ -502,7 +502,7 @@
         "C. Link rings",
         "D. Echo circles"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "h"
     },
     {
@@ -513,7 +513,7 @@
         "C. United Nations Office of Counter-Terrorism",
         "D. UNESCO"
       ],
-      "correct": "A",
+      "correct": "C",
       "level": "h"
     },
     {
@@ -524,14 +524,14 @@
         "C. 2019",
         "D. 2020"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "h"
     },
     {
       "text": "What is the “chilling effect” related to hate speech laws?",
       "options": [
         "A. When people enjoy free speech",
-        "B. When vague laws discourage even legal speech ✅",
+        "B. When vague laws discourage even legal speech ",
         "C. Cold climate stopping activism",
         "D. A meme trend online"
       ],
@@ -546,7 +546,7 @@
         "C. Soft rage",
         "D. Echo hate"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "h"
     },
     {
@@ -557,7 +557,7 @@
         "C. RTI Act",
         "D. IT Rules 2016"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "h"
     },
     {
@@ -568,7 +568,7 @@
         "C. Review and remove harmful content",
         "D. Manage ads"
       ],
-      "correct": "A",
+      "correct": "C",
       "level": "h"
     },
     {
@@ -579,7 +579,7 @@
         "C. It never works",
         "D. It can’t be hacked"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "h"
     },
     {
@@ -590,7 +590,7 @@
         "C. Model UN",
         "D. HealthEd+"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "h"
     },
     {
@@ -601,7 +601,7 @@
         "C. Responding with positive messages or facts to reduce hate",
         "D. Disabling comments"
       ],
-      "correct": "A",
+      "correct": "C",
       "level": "h"
     },
     {
@@ -612,7 +612,7 @@
         "C. Mixing religions",
         "D. School debate topic"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "h"
     },
     {
@@ -623,7 +623,7 @@
         "C. Sports",
         "D. Typing drills"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "h"
     },
     {
@@ -634,7 +634,7 @@
         "C. Digital India Handbook",
         "D. Net Safe Report"
       ],
-      "correct": "A",
+      "correct": "B",
       "level": "h"
     },
     {
@@ -645,7 +645,7 @@
         "C. Hate speech can move to encrypted/private platforms",
         "D. Stops all content"
       ],
-      "correct": "A",
+      "correct": "C",
       "level": "h"
     }
   ]
