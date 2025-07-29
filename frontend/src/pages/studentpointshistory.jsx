@@ -14,7 +14,6 @@ const StudentPointsHistory = () => {
         const fetchHistory = async () => {
             setIsLoading(true);
             setErrorMessage('');
-
             try {
                 const accessToken = localStorage.getItem('access_token');
                 if (!accessToken) {
@@ -22,33 +21,18 @@ const StudentPointsHistory = () => {
                     setIsLoading(false);
                     return;
                 }
-
-                // Correctly call the documented /history/ endpoint for the logged-in user
                 const response = await fetch(`${config.API_BASE_URL}/history/`, {
                     method: 'GET',
-                    headers: {
-                        'Accept': 'application/json',
-                        'Authorization': `Bearer ${accessToken}`,
-                    },
+                    headers: { 'Accept': 'application/json', 'Authorization': `Bearer ${accessToken}` },
                 });
-
                 if (response.ok) {
                     const data = await response.json();
-                    
-                    // Assuming the backend might add a 'type' field later
-                    const formattedHistory = data.map(item => {
-                        let activity = `Text Analysis: "${item.text.substring(0, 30)}..."`;
-                        if (item.type === 'quiz') {
-                             activity = `Quiz Completed`;
-                        }
-                        
-                        return {
-                            activity,
-                            pointsEarned: item.points_awarded || 0,
-                            date: new Date(item.timestamp).toLocaleDateString()
-                        };
-                    });
-                    setHistoryData(formattedHistory.reverse()); // Show most recent first
+                    const formattedHistory = data.map(item => ({
+                        activity: item.type === 'quiz' ? 'Quiz Completed' : `Text Analysis: "${item.text.substring(0, 30)}..."`,
+                        pointsEarned: item.score || 0, // Corrected: use 'score'
+                        date: new Date(item.datetime).toLocaleDateString() // Corrected: use 'datetime'
+                    }));
+                    setHistoryData(formattedHistory.reverse());
                 } else {
                     const errorData = await response.json();
                     setErrorMessage(errorData.detail || 'Failed to fetch history.');
@@ -61,12 +45,10 @@ const StudentPointsHistory = () => {
                 setIsLoading(false);
             }
         };
-
         fetchHistory();
-    }, []); // This effect runs once for the logged-in user
+    }, []);
 
     const handleGoBack = () => {
-        // This page is now only for the student's own view
         navigate('/dashboard'); 
     };
 
@@ -75,9 +57,7 @@ const StudentPointsHistory = () => {
             <div className={styles.historyBox}>
                 <h1 className={styles.headerTitle}>Your Full Activity History</h1>
                 <p className={styles.pageSubtitle}>Review your past analyses and earned points.</p>
-
                 {errorMessage && <p className={styles.errorMessage}>{errorMessage}</p>}
-
                 {isLoading ? (
                     <div className={styles.loadingState}>
                         <div className={styles.spinner}></div>
@@ -104,7 +84,7 @@ const StudentPointsHistory = () => {
                                         {historyData.map((item, index) => (
                                             <tr key={index}>
                                                 <td>{item.activity}</td>
-                                                <td>{item.pointsEarned}</td>
+                                                <td>{item.pointsEarned > 0 ? `+${item.pointsEarned}` : item.pointsEarned}</td>
                                                 <td>{item.date}</td>
                                             </tr>
                                         ))}
@@ -114,7 +94,6 @@ const StudentPointsHistory = () => {
                         )}
                     </div>
                 )}
-
                 <button type="button" className={styles.backButton} onClick={handleGoBack}>
                     ← Back to Dashboard
                 </button>
